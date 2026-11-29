@@ -67,6 +67,7 @@ pub fn push_compiled_lang_templates(
         ]);
     }
     push_csharp_templates(pkg_snake, ctx, files);
+    super::templates_php_dart::push_php_and_dart_templates(project_name, pkg_snake, ctx, files);
     push_db_starter_templates(ctx, files);
 }
 

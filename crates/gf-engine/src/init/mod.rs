@@ -6,6 +6,7 @@ mod templates_compiled;
 mod templates_domains;
 mod templates_infra;
 mod templates_mern;
+mod templates_php_dart;
 mod templates_python;
 mod templates_rust;
 mod templates_unity;
@@ -15,7 +16,6 @@ mod templates_web_edge;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use gf_core::{
     Config, FeatureId, FrameworkId, LanguageId, ProjectContext, WorkspaceArchetype,
@@ -102,16 +102,6 @@ fn resolve_init_context(req: &InitRequest) -> Result<ProjectContext, EngineError
     ctx.frameworks.extend(req.frameworks.iter().copied());
     templates_domains::finalize_init_context(&mut ctx, req.archetype);
     Ok(ctx)
-}
-
-#[rustfmt::skip]
-fn ensure_git_repo(root: &Path, run_git_init: bool) -> Result<bool, EngineError> {
-    if !run_git_init || root.join(".git").exists() { return Ok(false); }
-    let out = Command::new("git").args(["init", "-b", "main"]).current_dir(root).output()?;
-    if !out.status.success() {
-        return Err(EngineError::GitCommand(String::from_utf8_lossy(&out.stderr).trim().to_string()));
-    }
-    Ok(true)
 }
 
 fn upsert_managed_file(
@@ -207,7 +197,7 @@ pub fn run_init_with_sync_mode(
     fs::create_dir_all(&req.root)?;
     let (project_name, pkg_snake) = resolve_names(req);
     let context = resolve_init_context(req)?;
-    let git_initialized = ensure_git_repo(&req.root, req.run_git_init)?;
+    let git_initialized = framework_deps::ensure_git_repo(&req.root, req.run_git_init)?;
     let lock_existed = req.root.join(LOCK_FILENAME).exists();
 
     let mut report = InitReport {
@@ -237,13 +227,16 @@ pub fn run_init_with_sync_mode(
     }
     let mut candidates =
         templates_domains::collect_all_init_files(&project_name, &pkg_snake, &context);
-    let unity_args = templates_unity::UnityInitArgs {
-        root: &req.root,
-        project_kebab: &project_name,
-        pkg_snake: &pkg_snake,
-        linked_packages: &req.linked_packages,
-    };
-    templates_unity::push_unity_and_3d_files(&unity_args, &context, &mut candidates);
+    templates_unity::push_unity_and_3d_files(
+        &templates_unity::UnityInitArgs {
+            root: &req.root,
+            project_kebab: &project_name,
+            pkg_snake: &pkg_snake,
+            linked_packages: &req.linked_packages,
+        },
+        &context,
+        &mut candidates,
+    );
     write_missing_files(&req.root, candidates, &mut report)?;
     finalize_init_sync(&req.root, fetch_mode, lock_existed, &mut report)?;
     Ok(report)

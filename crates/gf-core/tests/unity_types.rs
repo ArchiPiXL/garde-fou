@@ -1,11 +1,38 @@
 //! Unit tests for Unity, `VRChat`, `ShaderLab`, 3D Asset violation types and `.gitignore` sections.
 
+use gf_core::domains::DomainKind;
 use gf_core::gitignore_unity::unity_and_3d_sections;
 use gf_core::unity_violations::{
     Asset3dViolation, ShaderViolation, UnityDepViolation, UnityEcosystemViolation, UnityViolation,
     VrChatViolation,
 };
-use gf_core::{FrameworkId, ProjectContext, WorkspaceArchetype};
+use gf_core::{ArchetypePolicy, FrameworkId, ProjectContext, WorkspaceArchetype};
+
+#[test]
+fn asset3d_archetype_policy_roundtrip_and_domain_rules() {
+    assert_eq!(
+        WorkspaceArchetype::from_config_str("3d"),
+        Some(WorkspaceArchetype::Asset3d)
+    );
+    assert_eq!(
+        WorkspaceArchetype::from_config_str("asset-3d"),
+        Some(WorkspaceArchetype::Asset3d)
+    );
+    assert_eq!(
+        WorkspaceArchetype::from_config_str("3d-pack"),
+        Some(WorkspaceArchetype::Asset3d)
+    );
+    assert_eq!(WorkspaceArchetype::from_config_str("unknown"), None);
+    assert_eq!(WorkspaceArchetype::Asset3d.as_str(), "asset-3d");
+
+    let pol = ArchetypePolicy::for_archetype(WorkspaceArchetype::Asset3d);
+    assert!(!pol.allows_print_in_domain(DomainKind::Code));
+    assert!(!pol.allows_print_in_domain(DomainKind::Scripts));
+    let sw = ArchetypePolicy::for_archetype(WorkspaceArchetype::Software);
+    assert!(!sw.allows_print_in_domain(DomainKind::Code));
+    let scripts = ArchetypePolicy::for_archetype(WorkspaceArchetype::Scripts);
+    assert!(scripts.allows_print_in_domain(DomainKind::Scripts));
+}
 
 #[test]
 fn unity_and_3d_gitignore_sections_cover_all_combinations() {

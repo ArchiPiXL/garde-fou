@@ -63,13 +63,22 @@ fn resolve_yaml_subset(
     )
 }
 
+fn is_not_yaml_lockfile(path: &RepoPath) -> bool {
+    !matches!(
+        path.file_name().to_ascii_lowercase().as_str(),
+        "pnpm-lock.yaml" | "pubspec.lock" | "yarn.lock"
+    )
+}
+
 /// Appends active `yamllint`, `dclint`, `actionlint`, and `zizmor` jobs (with `0 ms` `--staged` skip).
 pub fn push_yaml_compose_ci_jobs(
     docs: &[UastDocument],
     staged_filter: Option<&BTreeSet<RepoPath>>,
     jobs: &mut Vec<(ExternalAdapter, Vec<String>)>,
 ) {
-    if let Some(yl) = resolve_yaml_subset(docs, staged_filter, |_| true, is_yamllint_cfg) {
+    if let Some(yl) =
+        resolve_yaml_subset(docs, staged_filter, is_not_yaml_lockfile, is_yamllint_cfg)
+    {
         jobs.push((ExternalAdapter::Yamllint, yl));
     }
     if let Some(dc) = resolve_yaml_subset(docs, staged_filter, is_compose_yaml, is_dclint_cfg) {

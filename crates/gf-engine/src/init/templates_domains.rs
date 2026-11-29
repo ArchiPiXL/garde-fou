@@ -116,20 +116,29 @@ pub fn collect_all_init_files(
     files
 }
 
+fn has_json_i18n_consumer(ctx: &ProjectContext) -> bool {
+    [LanguageId::TypeScript, LanguageId::Python, LanguageId::Rust]
+        .iter()
+        .any(|l| ctx.languages.contains(l))
+}
+
 fn six_domain_feature_files(project_kebab: &str, ctx: &ProjectContext) -> Vec<(String, String)> {
     let has_ui = ctx.features.contains(&FeatureId::Ui)
         || ctx.features.contains(&FeatureId::Material3Expressive);
-    let has_m3e = ctx.features.contains(&FeatureId::Material3Expressive);
     let has_i18n = ctx.features.contains(&FeatureId::I18n);
     let has_content = ctx.features.contains(&FeatureId::Content);
 
     let mut files = Vec::new();
     if has_ui {
-        let tok_css = if has_m3e { TOKENS_M3E_CSS } else { TOKENS_CSS };
+        let tok_css = if ctx.features.contains(&FeatureId::Material3Expressive) {
+            TOKENS_M3E_CSS
+        } else {
+            TOKENS_CSS
+        };
         files.push((String::from("styles/tokens.css"), String::from(tok_css)));
         files.push((String::from("styles/app.css"), String::from(APP_CSS)));
     }
-    if has_i18n {
+    if has_i18n && has_json_i18n_consumer(ctx) {
         files.push((
             String::from("locales/en.json"),
             String::from(LOCALE_EN_JSON),
@@ -139,13 +148,13 @@ fn six_domain_feature_files(project_kebab: &str, ctx: &ProjectContext) -> Vec<(S
             String::from(LOCALE_FR_JSON),
         ));
     }
-    if has_ui || has_content {
+    if has_content || (has_ui && !ctx.frameworks.contains(&FrameworkId::Flutter)) {
         files.push((String::from("assets/logo.svg"), String::from(LOGO_SVG)));
     }
     if has_content {
         files.push((
             String::from("content/index.md"),
-            render_content_index_md(project_kebab, has_ui || has_content),
+            render_content_index_md(project_kebab, true),
         ));
     }
     files

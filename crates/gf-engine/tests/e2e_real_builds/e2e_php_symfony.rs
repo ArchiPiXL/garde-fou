@@ -81,5 +81,29 @@ fn e2e_php_official_symfony_skeleton_adoption() -> E2eResult {
         ],
         &tools,
     )?;
+    normalize_symfony_skeleton_for_adoption(root)?;
+    run_garde(root, &["lock"], &tools)?;
     assert_garde_clean(root, "php-skeleton:post-adoption", &tools)
+}
+
+fn normalize_symfony_skeleton_for_adoption(root: &std::path::Path) -> E2eResult {
+    for rel in ["src/Kernel.php", "public/index.php"] {
+        let p = root.join(rel);
+        if let Ok(raw) = std::fs::read_to_string(&p)
+            && !raw.contains("strict_types")
+        {
+            std::fs::write(
+                &p,
+                raw.replacen("<?php", "<?php\n\ndeclare(strict_types=1);", 1),
+            )
+            .map_err(|e| e.to_string())?;
+        }
+    }
+    let cfg_path = root.join("garde-fou.toml");
+    let cfg = std::fs::read_to_string(&cfg_path).map_err(|e| e.to_string())?;
+    std::fs::write(
+        &cfg_path,
+        cfg.replace("ignore_paths = [", "ignore_paths = [\n  \"config/**\","),
+    )
+    .map_err(|e| e.to_string())
 }

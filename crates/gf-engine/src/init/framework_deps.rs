@@ -1,6 +1,11 @@
 //! Framework-to-language and feature implication table for `garde init`.
 
+use std::path::Path;
+use std::process::Command;
+
 use gf_core::{FeatureId, FrameworkId, LanguageId, ProjectContext};
+
+use crate::types::EngineError;
 
 #[rustfmt::skip]
 const fn implied_ext_lang_and_feat(fw: FrameworkId) -> Option<(LanguageId, Option<FeatureId>)> {
@@ -41,4 +46,21 @@ pub fn apply_framework_implied_deps(ctx: &mut ProjectContext) {
         if fw == FrameworkId::VrChat { ctx.frameworks.insert(FrameworkId::Unity); }
         if let Some(f) = feat { ctx.features.insert(f); }
     }
+}
+
+/// Runs `git init -b main` when `run_git_init` is true and `.git` does not yet exist.
+pub fn ensure_git_repo(root: &Path, run_git_init: bool) -> Result<bool, EngineError> {
+    if !run_git_init || root.join(".git").exists() {
+        return Ok(false);
+    }
+    let out = Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(root)
+        .output()?;
+    if !out.status.success() {
+        return Err(EngineError::GitCommand(
+            String::from_utf8_lossy(&out.stderr).trim().to_string(),
+        ));
+    }
+    Ok(true)
 }
