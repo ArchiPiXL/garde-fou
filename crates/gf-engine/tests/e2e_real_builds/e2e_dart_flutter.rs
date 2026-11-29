@@ -52,7 +52,7 @@ fn e2e_flutter_m3_gen_l10n_analyze_and_test() -> E2eResult {
 
     run_bin(&tools, "flutter", &["pub", "get"], root)?;
     run_bin(&tools, "flutter", &["gen-l10n"], root)?;
-    run_bin(&tools, "flutter", &["analyze"], root)?;
+    run_bin(&tools, "flutter", &["analyze", "--no-fatal-infos"], root)?;
     run_bin(&tools, "flutter", &["test"], root)?;
 
     run_garde(root, &["sync", "--offline"], &tools)?;

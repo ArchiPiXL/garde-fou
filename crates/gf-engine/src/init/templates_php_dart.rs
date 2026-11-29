@@ -10,14 +10,24 @@ const PHP_TEST: &str = "<?php\n\ndeclare(strict_types=1);\n\nnamespace App\\Test
 
 const DART_ANALYSIS: &str = "---\ninclude: package:lints/recommended.yaml\nanalyzer:\n  language:\n    strict-casts: true\n    strict-raw-types: true\n";
 const DART_APP: &str = "/// Returns the sum of [a] and [b].\nint sum(int a, int b) => a + b;\n";
-const DART_TEST: &str = "import 'package:test/test.dart';\n\nimport '../lib/app.dart';\n\nvoid main() {\n  test('sum adds two integers', () {\n    expect(sum(2, 3), equals(5));\n  });\n}\n";
+
+fn render_dart_test(pkg_snake: &str) -> String {
+    format!(
+        "import 'package:{pkg_snake}/app.dart';\nimport 'package:test/test.dart';\n\nvoid main() {{\n  test('sum adds two integers', () {{\n    expect(sum(2, 3), equals(5));\n  }});\n}}\n"
+    )
+}
+
+fn render_flutter_test(pkg_snake: &str) -> String {
+    format!(
+        "import 'package:{pkg_snake}/main.dart';\nimport 'package:flutter_test/flutter_test.dart';\n\nvoid main() {{\n  testWidgets('renders Garde-fou shell', (tester) async {{\n    await tester.pumpWidget(const GardeApp());\n    expect(find.text('Garde-fou'), findsOneWidget);\n  }});\n}}\n"
+    )
+}
 
 const FLUTTER_ANALYSIS: &str = "---\ninclude: package:flutter_lints/flutter.yaml\nanalyzer:\n  language:\n    strict-casts: true\n    strict-raw-types: true\n";
 const FLUTTER_L10N: &str = "---\narb-dir: lib/l10n\ntemplate-arb-file: app_en.arb\noutput-localization-file: app_localizations.dart\n";
 const FLUTTER_ARB_EN: &str = "{\n  \"@@locale\": \"en\",\n  \"appTitle\": \"Garde-fou App\"\n}\n";
 const FLUTTER_THEME: &str = "import 'package:flutter/material.dart';\n\nThemeData buildAppTheme() {\n  return ThemeData(\n    useMaterial3: true,\n    colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),\n  );\n}\n";
 const FLUTTER_MAIN: &str = "import 'package:flutter/material.dart';\n\nimport 'theme/app_theme.dart';\n\nvoid main() => runApp(const GardeApp());\n\nclass GardeApp extends StatelessWidget {\n  const GardeApp({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return MaterialApp(\n      theme: buildAppTheme(),\n      home: const Scaffold(body: Center(child: Text('Garde-fou'))),\n    );\n  }\n}\n";
-const FLUTTER_TEST: &str = "import 'package:flutter_test/flutter_test.dart';\n\nimport '../lib/main.dart';\n\nvoid main() {\n  testWidgets('renders Garde-fou shell', (tester) async {\n    await tester.pumpWidget(const GardeApp());\n    expect(find.text('Garde-fou'), findsOneWidget);\n  });\n}\n";
 
 fn render_composer_json(project_name: &str) -> String {
     format!(
@@ -76,7 +86,7 @@ fn push_dart_templates(pkg_snake: &str, is_flutter: bool, files: &mut Vec<(Strin
             (String::from("lib/main.dart"), String::from(FLUTTER_MAIN)),
             (
                 String::from("test/widget_test.dart"),
-                String::from(FLUTTER_TEST),
+                render_flutter_test(pkg_snake),
             ),
         ]);
     } else {
@@ -87,7 +97,10 @@ fn push_dart_templates(pkg_snake: &str, is_flutter: bool, files: &mut Vec<(Strin
                 String::from(DART_ANALYSIS),
             ),
             (String::from("lib/app.dart"), String::from(DART_APP)),
-            (String::from("test/app_test.dart"), String::from(DART_TEST)),
+            (
+                String::from("test/app_test.dart"),
+                render_dart_test(pkg_snake),
+            ),
         ]);
     }
 }
