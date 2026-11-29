@@ -13,6 +13,19 @@ const CS_PROJ: &str = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n 
 const CS_APP: &str = "namespace App.Core;\n\npublic static class MathOps\n{\n    public static int Sum(int a, int b) => a + b;\n}\n";
 const CS_TEST: &str = "using App.Core;\nusing Xunit;\n\nnamespace App.Tests;\n\npublic sealed class AppTests\n{\n    [Fact]\n    public void SumAddsNumbers()\n    {\n        Assert.Equal(5, MathOps.Sum(2, 3));\n    }\n}\n";
 
+fn push_csharp_templates(pkg_snake: &str, ctx: &ProjectContext, files: &mut Vec<(String, String)>) {
+    let is_unity = ctx.frameworks.contains(&FrameworkId::Unity)
+        || ctx.frameworks.contains(&FrameworkId::UnityPackage)
+        || ctx.frameworks.contains(&FrameworkId::VrChat);
+    if ctx.languages.contains(&LanguageId::CSharp) && !is_unity {
+        files.extend([
+            (format!("{pkg_snake}.csproj"), String::from(CS_PROJ)),
+            (String::from("src/App.cs"), String::from(CS_APP)),
+            (String::from("tests/AppTests.cs"), String::from(CS_TEST)),
+        ]);
+    }
+}
+
 /// Appends idiomatic Go, Kotlin, and C# starter files when those languages are active in `ctx`.
 pub fn push_compiled_lang_templates(
     project_name: &str,
@@ -53,13 +66,7 @@ pub fn push_compiled_lang_templates(
             ),
         ]);
     }
-    if ctx.languages.contains(&LanguageId::CSharp) {
-        files.extend([
-            (format!("{pkg_snake}.csproj"), String::from(CS_PROJ)),
-            (String::from("src/App.cs"), String::from(CS_APP)),
-            (String::from("tests/AppTests.cs"), String::from(CS_TEST)),
-        ]);
-    }
+    push_csharp_templates(pkg_snake, ctx, files);
     push_db_starter_templates(ctx, files);
 }
 

@@ -14,7 +14,7 @@ pub const CORE_FRAGMENT: &str = include_str!("../../../content/agent-fragments/c
 /// Six-domain segregation fragment (`GF060`–`GF066`).
 pub const DOMAINS_FRAGMENT: &str = include_str!("../../../content/agent-fragments/domains.md");
 
-const LANGUAGE_FRAGMENTS: [&str; 23] = [
+const LANGUAGE_FRAGMENTS: [&str; 24] = [
     include_str!("../../../content/agent-fragments/lang-rust.md"),
     include_str!("../../../content/agent-fragments/lang-typescript.md"),
     include_str!("../../../content/agent-fragments/lang-python.md"),
@@ -38,6 +38,7 @@ const LANGUAGE_FRAGMENTS: [&str; 23] = [
     include_str!("../../../content/agent-fragments/fw-symfony.md"),
     include_str!("../../../content/agent-fragments/lang-dart.md"),
     include_str!("../../../content/agent-fragments/lang-mcfunction.md"),
+    include_str!("../../../content/agent-fragments/lang-shaderlab.md"),
 ];
 
 const FEATURE_FRAGMENTS: [&str; 14] = [
@@ -57,7 +58,7 @@ const FEATURE_FRAGMENTS: [&str; 14] = [
     include_str!("../../../content/agent-fragments/feat-diagrams.md"),
 ];
 
-const FRAMEWORK_FRAGMENTS: [&str; 28] = [
+const FRAMEWORK_FRAGMENTS: [&str; 31] = [
     include_str!("../../../content/agent-fragments/fw-cargo-workspace.md"),
     include_str!("../../../content/agent-fragments/fw-react.md"),
     include_str!("../../../content/agent-fragments/fw-astro.md"),
@@ -86,6 +87,9 @@ const FRAMEWORK_FRAGMENTS: [&str; 28] = [
     include_str!("../../../content/agent-fragments/fw-minecraft-kilt.md"),
     include_str!("../../../content/agent-fragments/fw-minecraft-kilt.md"),
     include_str!("../../../content/agent-fragments/lang-mcfunction.md"),
+    include_str!("../../../content/agent-fragments/fw-unity.md"),
+    include_str!("../../../content/agent-fragments/fw-unity.md"),
+    include_str!("../../../content/agent-fragments/fw-vrchat.md"),
 ];
 
 const ARCH_MINIMAL_FRAGMENT: &str =
@@ -95,6 +99,8 @@ const ARCH_SCRIPTS_FRAGMENT: &str =
 const ARCH_INFRA_FRAGMENT: &str = include_str!("../../../content/agent-fragments/arch-infra.md");
 const ARCH_ACADEMIC_FRAGMENT: &str =
     include_str!("../../../content/agent-fragments/arch-academic.md");
+const ARCH_ASSET_3D_FRAGMENT: &str =
+    include_str!("../../../content/agent-fragments/arch-asset-3d.md");
 
 /// Returns the optional archetype-specific Markdown fragment for `archetype`.
 #[must_use]
@@ -104,6 +110,7 @@ pub const fn archetype_fragment(archetype: WorkspaceArchetype) -> Option<&'stati
         WorkspaceArchetype::Scripts => Some(ARCH_SCRIPTS_FRAGMENT),
         WorkspaceArchetype::Infra => Some(ARCH_INFRA_FRAGMENT),
         WorkspaceArchetype::Academic => Some(ARCH_ACADEMIC_FRAGMENT),
+        WorkspaceArchetype::Asset3d => Some(ARCH_ASSET_3D_FRAGMENT),
         WorkspaceArchetype::Knowledge | WorkspaceArchetype::Software => None,
     }
 }

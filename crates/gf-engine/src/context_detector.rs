@@ -31,7 +31,8 @@ const SOURCE_LANGUAGE_MAP: &[(Language, LanguageId)] = &[
     (Language::Yaml, LanguageId::Yaml), (Language::Css, LanguageId::Css),
     (Language::Xml, LanguageId::Xml), (Language::Svg, LanguageId::Xml),
     (Language::Toml, LanguageId::Toml), (Language::Sql, LanguageId::Sql),
-    (Language::PlSql, LanguageId::PlSql), (Language::Astro, LanguageId::Astro), (Language::Html, LanguageId::Html),
+    (Language::PlSql, LanguageId::PlSql), (Language::Astro, LanguageId::Astro),
+    (Language::Html, LanguageId::Html), (Language::ShaderLab, LanguageId::ShaderLab),
 ];
 const PANDA_CONFIGS: &[&str] = &["panda.config.ts", "panda.config.mjs", "panda.config.js"];
 const WRANGLER_CONFIGS: &[&str] = &["wrangler.toml", "wrangler.jsonc", "wrangler.json"];
@@ -59,25 +60,24 @@ fn resolve_file_lang_id(root: &Path, path: &RepoPath) -> Option<LanguageId> {
 #[rustfmt::skip]
 fn detect_manifest_languages(root: &Path, files: &[RepoPath], out: &mut BTreeSet<LanguageId>) {
     for (names, lid) in [
-        (&["Cargo.toml"][..], LanguageId::Rust),
-        (&["package.json", "tsconfig.json"][..], LanguageId::TypeScript),
+        (&["Cargo.toml"][..], LanguageId::Rust), (&["tsconfig.json"][..], LanguageId::TypeScript),
         (&["pyproject.toml", "requirements.txt"][..], LanguageId::Python),
         (&["go.mod", "go.work"][..], LanguageId::Go),
         (&["build.gradle.kts", "build.gradle", "settings.gradle.kts"][..], LanguageId::Kotlin),
     ] {
         if any_file(root, names) { out.insert(lid); }
     }
+    if root.join("package.json").is_file() && !crate::archetype_detector::is_unity_pkg_root(root) { out.insert(LanguageId::TypeScript); }
     if files.iter().any(|p| matches!(p.extension(), Some("csproj" | "sln" | "slnx"))) { out.insert(LanguageId::CSharp); }
     if any_file(root, ASTRO_CONFIGS) { out.insert(LanguageId::Astro); out.insert(LanguageId::TypeScript); }
 }
 
+#[rustfmt::skip]
 fn detect_languages_into(root: &Path, files: &[RepoPath], out: &mut BTreeSet<LanguageId>) {
     for path in files {
         if let Some(id) = resolve_file_lang_id(root, path) {
             out.insert(id);
-            if id == LanguageId::Astro {
-                out.insert(LanguageId::TypeScript);
-            }
+            if id == LanguageId::Astro { out.insert(LanguageId::TypeScript); }
         }
     }
     detect_manifest_languages(root, files, out);

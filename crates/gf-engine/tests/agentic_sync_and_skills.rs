@@ -41,6 +41,7 @@ fn setup_drift_fixture(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         features: BTreeSet::new(),
         frameworks: BTreeSet::new(),
         run_git_init: false,
+        linked_packages: Vec::new(),
     })?;
     let toml_path = dir.join("garde-fou.toml");
     let upgraded_toml = fs::read_to_string(&toml_path)?
@@ -109,6 +110,7 @@ fn composes_only_matching_context_fragments_and_exact_thresholds()
         features: BTreeSet::new(),
         frameworks: BTreeSet::new(),
         run_git_init: false,
+        linked_packages: Vec::new(),
     })?;
     let rust_agents = fs::read_to_string(rust_dir.join("AGENTS.md"))?;
     assert!(rust_agents.contains("Rust Quality Standards"));
@@ -125,6 +127,7 @@ fn composes_only_matching_context_fragments_and_exact_thresholds()
         features: BTreeSet::from([FeatureId::Docker, FeatureId::Ui, FeatureId::I18n]),
         frameworks: BTreeSet::from([FrameworkId::Astro]),
         run_git_init: false,
+        linked_packages: Vec::new(),
     })?;
     let web_agents = fs::read_to_string(web_dir.join("AGENTS.md"))?;
     assert!(web_agents.contains("TypeScript & JavaScript Standards"));

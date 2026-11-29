@@ -6,17 +6,15 @@ use serde::{Deserialize, Serialize};
 use crate::clean_code::{
     BypassFinding, ContractDecl, ContractImpl, KissYagniFinding, TestCaseSummary,
 };
-use crate::diagnostic::{Span, SpanError};
 use crate::domain_summaries::{
     AcademicSummary, AssetDocument, CompiledModuleSummary, ContenusDocument, FormeDocument,
     StyleLeakFinding, TexteDocument, TomlManifestSummary, ToolchainSummary, UiCheckFinding,
+    UnityDocumentSummary,
 };
 pub use crate::language_meta::Language;
 use crate::metrics::{
     CallableDecl, EffectSighting, ExportDecl, ImportDecl, SecretFinding, SyntaxErrorNode, TypeDecl,
 };
-use crate::path::RepoPath;
-use crate::policies::ForbiddenRuleKind;
 use crate::tool_ingest::{LangRuleFinding, ToolConfigFinding};
 
 /// Language-agnostic semantic node categories inside a [`UastDocument`].
@@ -36,7 +34,7 @@ pub enum UastKind {
     /// Explicit call or construct flagged under `[rules]` (`GF010`–`GF011`).
     ForbiddenCall {
         /// Typed category enabling granular filtering via [`crate::ForbiddenRulesConfig`].
-        rule: ForbiddenRuleKind,
+        rule: crate::policies::ForbiddenRuleKind,
         /// Exact symbol or macro detected (e.g. `".unwrap()"`, `"todo!"`, `"unsafe fn"`).
         symbol: String,
     },
@@ -48,7 +46,7 @@ pub struct UastNode {
     /// Semantic kind of this node.
     pub kind: UastKind,
     /// Source line span covered by this node.
-    pub span: Span,
+    pub span: crate::diagnostic::Span,
     /// Child nodes nested under this construct.
     pub children: Vec<Self>,
 }
@@ -56,7 +54,7 @@ pub struct UastNode {
 impl UastNode {
     /// Constructs a leaf `UAST` node with no children.
     #[must_use]
-    pub const fn leaf(kind: UastKind, span: Span) -> Self {
+    pub const fn leaf(kind: UastKind, span: crate::diagnostic::Span) -> Self {
         Self {
             kind,
             span,
@@ -70,7 +68,7 @@ impl UastNode {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct UastDocument {
     /// Repository-relative file path.
-    pub path: RepoPath,
+    pub path: crate::path::RepoPath,
     /// Detected language or domain format of the file.
     pub language: Language,
     /// Total number of lines in the raw source text.
@@ -150,6 +148,9 @@ pub struct UastDocument {
     /// Optional modern toolchain & Gradle Version Catalog metadata (`GF080`/`GF081`).
     #[serde(default)]
     pub toolchain_meta: Option<ToolchainSummary>,
+    /// Optional Unity / `VRChat` / `ShaderLab` / 3D Asset summary (`GF080`/`GF081`/`GF064`).
+    #[serde(default)]
+    pub unity: Option<UnityDocumentSummary>,
     /// Root `UAST` node (typically [`UastKind::File`]).
     pub root: UastNode,
 }
@@ -161,12 +162,12 @@ impl UastDocument {
     ///
     /// Returns [`SpanError`] if constructing the root span fails.
     pub fn new(
-        path: RepoPath,
+        path: crate::path::RepoPath,
         language: Language,
         total_lines: u32,
         effective_lines: u32,
-    ) -> Result<Self, SpanError> {
-        let root_span = Span::new(1, total_lines.max(1))?;
+    ) -> Result<Self, crate::diagnostic::SpanError> {
+        let root_span = crate::diagnostic::Span::new(1, total_lines.max(1))?;
         Ok(Self {
             path,
             language,
@@ -205,6 +206,7 @@ impl UastDocument {
             academic: None,
             compiled_meta: None,
             toolchain_meta: None,
+            unity: None,
             root: UastNode::leaf(UastKind::File, root_span),
         })
     }

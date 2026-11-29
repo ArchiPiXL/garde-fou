@@ -18,6 +18,7 @@ pub mod wizard_data;
 pub mod wizard_model;
 pub mod wizard_preview;
 pub mod wizard_state;
+pub mod wizard_summaries;
 pub mod wizard_types;
 pub mod wizard_view;
 

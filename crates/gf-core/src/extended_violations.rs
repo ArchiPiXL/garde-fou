@@ -18,6 +18,10 @@ use crate::php_symfony_violations::{
 use crate::py_ecosystems_violations::{
     DjangoViolation, LlmAgentViolation, MlDlViolation, NiceGuiViolation, PyEcosystemViolation,
 };
+use crate::unity_violations::{
+    Asset3dViolation, ShaderViolation, UnityDepViolation, UnityEcosystemViolation, UnityViolation,
+    VrChatViolation,
+};
 
 /// Unified closed sum type for extended ecosystem language & framework violations (`GF080`).
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -34,6 +38,8 @@ pub enum ExtendedLangViolation {
     DartFlutter(DartFlutterViolation),
     /// Minecraft Modding (`Kilt`/`Fabric`/`NeoForge`/`Mixin`) and `.mcfunction` Data Packs (`MCMOD-*`, `MCFUNC-*`).
     Minecraft(MinecraftViolation),
+    /// Unity, `VRChat` (`VPM`/`SDK3`/`UdonSharp`), `ShaderLab`/HLSL, and 3D Asset packs.
+    Unity(UnityEcosystemViolation),
 }
 
 impl ExtendedLangViolation {
@@ -47,6 +53,7 @@ impl ExtendedLangViolation {
             Self::PhpSymfony(v) => v.code(),
             Self::DartFlutter(v) => v.code(),
             Self::Minecraft(v) => v.code(),
+            Self::Unity(v) => v.code(),
         }
     }
 
@@ -60,6 +67,7 @@ impl ExtendedLangViolation {
             Self::PhpSymfony(v) => v.remediation(),
             Self::DartFlutter(v) => v.remediation(),
             Self::Minecraft(v) => v.remediation(),
+            Self::Unity(v) => v.remediation(),
         }
     }
 }
@@ -93,6 +101,7 @@ impl_ext_direct!(
     PhpSymfonyViolation => PhpSymfony,
     DartFlutterViolation => DartFlutter,
     MinecraftViolation => Minecraft,
+    UnityEcosystemViolation => Unity,
 );
 impl_ext_nested!(
     PyEcosystem, PyEcosystemViolation;
@@ -128,4 +137,12 @@ impl_ext_nested!(
     Minecraft, MinecraftViolation;
     MinecraftModViolation => Mod,
     McFunctionViolation => Function,
+);
+impl_ext_nested!(
+    Unity, UnityEcosystemViolation;
+    UnityViolation => Unity,
+    VrChatViolation => VrChat,
+    ShaderViolation => Shader,
+    Asset3dViolation => Asset3d,
+    UnityDepViolation => UnityDep,
 );

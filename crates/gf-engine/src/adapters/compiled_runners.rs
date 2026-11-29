@@ -207,6 +207,13 @@ fn has_dotnet_assets(root: &std::path::Path) -> bool {
         .any(|entry| entry.path().join("obj/project.assets.json").is_file())
 }
 
+fn is_unity_ctx(ctx: &AdapterCtx<'_>) -> bool {
+    let fws = &ctx.context.frameworks;
+    fws.contains(&gf_core::FrameworkId::Unity)
+        || fws.contains(&gf_core::FrameworkId::UnityPackage)
+        || fws.contains(&gf_core::FrameworkId::VrChat)
+}
+
 /// Runs active Go, Kotlin, and C# Tier 3 runners with 0 ms `--staged` short-circuiting.
 pub fn run_compiled_language_adapters(
     ctx: &AdapterCtx<'_>,
@@ -225,7 +232,8 @@ pub fn run_compiled_language_adapters(
         run_detekt(ctx, &mut out)?;
         run_parsed_tool(ctx, tools.kotlin.ktlint, KTLINT_SPEC, &mut out)?;
     }
-    if ctx.context.languages.contains(&LanguageId::CSharp)
+    if !is_unity_ctx(ctx)
+        && ctx.context.languages.contains(&LanguageId::CSharp)
         && has_staged_matching(ctx.staged_filter, is_csharp_trigger)
         && has_dotnet_assets(ctx.root)
     {

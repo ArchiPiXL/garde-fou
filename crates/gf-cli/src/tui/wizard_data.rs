@@ -3,37 +3,7 @@
 
 use gf_core::{FeatureId, FrameworkId, LanguageId, WorkspaceArchetype};
 
-const LANG_SUMMARIES: [&str; 13] = [
-    "Langage Rust (Edition 2024, sans unsafe/unwrap)",
-    "TypeScript strict (AST & frontières UI)",
-    "Python typé (pyproject.toml / PEP 723)",
-    "Scripts POSIX sh / Bash (set -euo pipefail)",
-    "PowerShell strict (Set-StrictMode -Version Latest)",
-    "YAML 1.2 canonique, Compose & workflows CI",
-    "Feuilles CSS & Design Tokens (Forme)",
-    "Schémas XML & SVG assainis",
-    "Manifestes TOML reproductibles & épinglés",
-    "CommonMark / GFM éditorial pur",
-    "Schémas SQL & migrations zéro-downtime",
-    "Composants Astro SSR & islands",
-    "Documents W3C HTML5 accessibles",
-];
-
-const FRAMEWORK_SUMMARIES: [&str; 13] = [
-    "Workspace Cargo multi-crates DAG",
-    "Composants React sémantiques",
-    "Astro SSR & islands",
-    "Next.js App/Pages Router",
-    "Service ASGI FastAPI",
-    "Application web Django",
-    "React Router v7 Framework mode",
-    "Cloudflare Workers Edge (D1/R2)",
-    "Drizzle ORM typé",
-    "Stack Docker Compose durcie",
-    "Coffre Obsidian (.obsidian/ & .canvas)",
-    "Publication scientifique Quarto (.qmd)",
-    "Notebooks Jupyter reproductibles (.ipynb)",
-];
+use super::wizard_summaries::{framework_summary, lang_summary};
 
 /// Selectable stack item combining languages and frameworks in Step 2 of `WizardModel`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -56,10 +26,10 @@ impl StackToken {
 
     /// Short description displayed beside the stack choice.
     #[must_use]
-    pub const fn summary(self) -> &'static str {
+    pub fn summary(self) -> &'static str {
         match self {
-            Self::Lang(id) => LANG_SUMMARIES[id as usize],
-            Self::Framework(fw) => FRAMEWORK_SUMMARIES[fw as usize],
+            Self::Lang(id) => lang_summary(id),
+            Self::Framework(fw) => framework_summary(fw),
         }
     }
 }
@@ -76,7 +46,7 @@ pub struct ArchetypeChoice {
 }
 
 /// Ordered archetype choices presented in Step 1 (`Choose`).
-pub const ARCHETYPE_CHOICES: [ArchetypeChoice; 6] = [
+pub const ARCHETYPE_CHOICES: [ArchetypeChoice; 7] = [
     ArchetypeChoice {
         archetype: WorkspaceArchetype::Minimal,
         title: "Minimal",
@@ -106,6 +76,11 @@ pub const ARCHETYPE_CHOICES: [ArchetypeChoice; 6] = [
         archetype: WorkspaceArchetype::Scripts,
         title: "Scripts pratico-pratiques",
         description: "Automatisation Shell, PowerShell et scripts Python PEP 723",
+    },
+    ArchetypeChoice {
+        archetype: WorkspaceArchetype::Asset3d,
+        title: "Asset 3D / Shaders & Unity/VRChat",
+        description: "Packs 3D Blender/HLSL, packages UPM/VPM, projets Unity & VRChat",
     },
 ];
 
@@ -155,6 +130,24 @@ pub const FEATURE_CHOICES: [(FeatureId, &str); 12] = [
     ),
 ];
 
+fn software_stack_choices() -> Vec<StackToken> {
+    vec![
+        StackToken::Lang(LanguageId::Rust),
+        StackToken::Framework(FrameworkId::CargoWorkspace),
+        StackToken::Lang(LanguageId::TypeScript),
+        StackToken::Framework(FrameworkId::React),
+        StackToken::Framework(FrameworkId::Astro),
+        StackToken::Framework(FrameworkId::NextJs),
+        StackToken::Framework(FrameworkId::ReactRouter),
+        StackToken::Framework(FrameworkId::CloudflareWorkers),
+        StackToken::Framework(FrameworkId::Drizzle),
+        StackToken::Lang(LanguageId::Python),
+        StackToken::Framework(FrameworkId::FastApi),
+        StackToken::Framework(FrameworkId::Django),
+        StackToken::Lang(LanguageId::Sql),
+    ]
+}
+
 /// Returns the smart pre-filtered [`StackToken`] list tailored to `archetype`.
 #[must_use]
 pub fn stack_choices_for(archetype: WorkspaceArchetype) -> Vec<StackToken> {
@@ -164,21 +157,7 @@ pub fn stack_choices_for(archetype: WorkspaceArchetype) -> Vec<StackToken> {
             StackToken::Lang(LanguageId::Markdown),
             StackToken::Lang(LanguageId::Yaml),
         ],
-        WorkspaceArchetype::Software => vec![
-            StackToken::Lang(LanguageId::Rust),
-            StackToken::Framework(FrameworkId::CargoWorkspace),
-            StackToken::Lang(LanguageId::TypeScript),
-            StackToken::Framework(FrameworkId::React),
-            StackToken::Framework(FrameworkId::Astro),
-            StackToken::Framework(FrameworkId::NextJs),
-            StackToken::Framework(FrameworkId::ReactRouter),
-            StackToken::Framework(FrameworkId::CloudflareWorkers),
-            StackToken::Framework(FrameworkId::Drizzle),
-            StackToken::Lang(LanguageId::Python),
-            StackToken::Framework(FrameworkId::FastApi),
-            StackToken::Framework(FrameworkId::Django),
-            StackToken::Lang(LanguageId::Sql),
-        ],
+        WorkspaceArchetype::Software => software_stack_choices(),
         WorkspaceArchetype::Infra => vec![
             StackToken::Lang(LanguageId::Yaml),
             StackToken::Framework(FrameworkId::DockerCompose),
@@ -203,6 +182,13 @@ pub fn stack_choices_for(archetype: WorkspaceArchetype) -> Vec<StackToken> {
             StackToken::Lang(LanguageId::PowerShell),
             StackToken::Lang(LanguageId::Python),
             StackToken::Lang(LanguageId::Yaml),
+        ],
+        WorkspaceArchetype::Asset3d => vec![
+            StackToken::Lang(LanguageId::ShaderLab),
+            StackToken::Lang(LanguageId::CSharp),
+            StackToken::Framework(FrameworkId::UnityPackage),
+            StackToken::Framework(FrameworkId::Unity),
+            StackToken::Framework(FrameworkId::VrChat),
         ],
     }
 }

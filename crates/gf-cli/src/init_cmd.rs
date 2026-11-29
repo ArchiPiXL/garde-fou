@@ -71,6 +71,7 @@ fn build_init_request(args: &InitArgs, cwd: &Path) -> Result<InitRequest, Engine
         features,
         frameworks,
         run_git_init: !args.no_git,
+        linked_packages: args.links.clone(),
     })
 }
 

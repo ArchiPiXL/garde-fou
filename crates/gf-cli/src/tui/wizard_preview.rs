@@ -41,6 +41,9 @@ fn append_archetype_preview(arch: WorkspaceArchetype, req: &InitRequest, out: &m
         WorkspaceArchetype::Knowledge => out.push(String::from("notes/index.md")),
         WorkspaceArchetype::Academic => out.push(String::from("_quarto.yml & courses/intro.qmd")),
         WorkspaceArchetype::Scripts => out.push(String::from("scripts/run.sh")),
+        WorkspaceArchetype::Asset3d => {
+            out.push(String::from("Sources/, Shaders/ & .gitattributes (LFS)"));
+        }
         WorkspaceArchetype::Minimal => {}
     }
 }

@@ -63,6 +63,7 @@ fn golden_invariant_rust_stack() -> Result<(), Box<dyn std::error::Error>> {
             ]),
             frameworks: BTreeSet::new(),
             run_git_init: true,
+            linked_packages: Vec::new(),
         },
         &[
             ".gitignore",
@@ -93,6 +94,7 @@ fn golden_invariant_astro_and_python_stacks() -> Result<(), Box<dyn std::error::
             features: BTreeSet::from([FeatureId::Docker]),
             frameworks: BTreeSet::from([FrameworkId::Astro]),
             run_git_init: true,
+            linked_packages: Vec::new(),
         },
         &["package.json", "tests/index.test.ts", "src/pages/index.tsx"],
         &["node_modules/", ".astro/"],
@@ -109,6 +111,7 @@ fn golden_invariant_astro_and_python_stacks() -> Result<(), Box<dyn std::error::
             features: BTreeSet::from([FeatureId::Docker, FeatureId::CiGithub]),
             frameworks: BTreeSet::from([FrameworkId::FastApi]),
             run_git_init: true,
+            linked_packages: Vec::new(),
         },
         &[
             "src/orders_api/core.py",
@@ -145,6 +148,7 @@ fn init_is_idempotent_and_preserves_custom_gitignore_and_sources()
         features: BTreeSet::from([FeatureId::Docker]),
         frameworks: BTreeSet::new(),
         run_git_init: true,
+        linked_packages: Vec::new(),
     };
     let second = run_init(&upgrade_req)?;
     assert!(!second.git_initialized);

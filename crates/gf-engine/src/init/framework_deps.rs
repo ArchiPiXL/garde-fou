@@ -9,6 +9,8 @@ const fn implied_ext_lang_and_feat(fw: FrameworkId) -> Option<(LanguageId, Optio
         FrameworkId::Flutter => Some((LanguageId::Dart, Some(FeatureId::Ui))),
         FrameworkId::MinecraftMod | FrameworkId::Kilt => Some((LanguageId::Kotlin, None)),
         FrameworkId::DataPack => Some((LanguageId::McFunction, None)),
+        FrameworkId::Unity | FrameworkId::VrChat => Some((LanguageId::CSharp, None)),
+        FrameworkId::UnityPackage => Some((LanguageId::ShaderLab, None)),
         _ => None,
     }
 }
@@ -31,10 +33,12 @@ const fn implied_lang_and_feat(fw: FrameworkId) -> (LanguageId, Option<FeatureId
 /// Inserts languages and features implied by declared frameworks into `ctx`.
 #[rustfmt::skip]
 pub fn apply_framework_implied_deps(ctx: &mut ProjectContext) {
-    for &fw in &ctx.frameworks {
+    let snapshot: Vec<FrameworkId> = ctx.frameworks.iter().copied().collect();
+    for fw in snapshot {
         let (lang, feat) = implied_lang_and_feat(fw);
         ctx.languages.insert(lang);
         if fw == FrameworkId::Quarto { ctx.languages.insert(LanguageId::Yaml); }
+        if fw == FrameworkId::VrChat { ctx.frameworks.insert(FrameworkId::Unity); }
         if let Some(f) = feat { ctx.features.insert(f); }
     }
 }

@@ -8,6 +8,7 @@ mod templates_infra;
 mod templates_mern;
 mod templates_python;
 mod templates_rust;
+mod templates_unity;
 mod templates_web;
 mod templates_web_edge;
 
@@ -43,20 +44,19 @@ pub struct InitRequest {
     pub frameworks: BTreeSet<FrameworkId>,
     /// Whether `git init -b main` should run when `.git` is absent.
     pub run_git_init: bool,
+    /// Optional local UPM/VPM package paths (`--link ../shared-3d-pack`) wired into `Packages/manifest.json`.
+    pub linked_packages: Vec<String>,
 }
 
+#[rustfmt::skip]
 impl InitRequest {
     /// Builds a default [`InitRequest`] for `root` with `git init` enabled.
     #[must_use]
     pub const fn for_path(root: PathBuf) -> Self {
         Self {
-            root,
-            project_name: None,
-            archetype: None,
-            languages: BTreeSet::new(),
-            features: BTreeSet::new(),
-            frameworks: BTreeSet::new(),
-            run_git_init: true,
+            root, project_name: None, archetype: None,
+            languages: BTreeSet::new(), features: BTreeSet::new(), frameworks: BTreeSet::new(),
+            run_git_init: true, linked_packages: Vec::new(),
         }
     }
 }
@@ -84,20 +84,19 @@ pub struct InitReport {
     pub warnings: Vec<String>,
 }
 
+#[rustfmt::skip]
 fn resolve_names(req: &InitRequest) -> (String, String) {
-    let raw_name = req
-        .project_name
-        .as_deref()
+    let raw = req.project_name.as_deref()
         .or_else(|| req.root.file_name().and_then(|s| s.to_str()))
         .unwrap_or("app");
-    templates_infra::normalize_project_names(raw_name)
+    templates_infra::normalize_project_names(raw)
 }
 
+#[rustfmt::skip]
 fn resolve_init_context(req: &InitRequest) -> Result<ProjectContext, EngineError> {
     let base_cfg = Config::strict_defaults();
-    let existing_files = discover_files(&req.root, ScanScope::All, &base_cfg)?;
-    let mut ctx = detect_project_context(&req.root, &existing_files, &base_cfg);
-
+    let existing = discover_files(&req.root, ScanScope::All, &base_cfg)?;
+    let mut ctx = detect_project_context(&req.root, &existing, &base_cfg);
     ctx.languages.extend(req.languages.iter().copied());
     ctx.features.extend(req.features.iter().copied());
     ctx.frameworks.extend(req.frameworks.iter().copied());
@@ -105,17 +104,12 @@ fn resolve_init_context(req: &InitRequest) -> Result<ProjectContext, EngineError
     Ok(ctx)
 }
 
+#[rustfmt::skip]
 fn ensure_git_repo(root: &Path, run_git_init: bool) -> Result<bool, EngineError> {
-    if !run_git_init || root.join(".git").exists() {
-        return Ok(false);
-    }
-    let out = Command::new("git")
-        .args(["init", "-b", "main"])
-        .current_dir(root)
-        .output()?;
+    if !run_git_init || root.join(".git").exists() { return Ok(false); }
+    let out = Command::new("git").args(["init", "-b", "main"]).current_dir(root).output()?;
     if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        return Err(EngineError::GitCommand(stderr.trim().to_string()));
+        return Err(EngineError::GitCommand(String::from_utf8_lossy(&out.stderr).trim().to_string()));
     }
     Ok(true)
 }
@@ -241,7 +235,15 @@ pub fn run_init_with_sync_mode(
             &mut report,
         )?;
     }
-    let candidates = templates_domains::collect_all_init_files(&project_name, &pkg_snake, &context);
+    let mut candidates =
+        templates_domains::collect_all_init_files(&project_name, &pkg_snake, &context);
+    let unity_args = templates_unity::UnityInitArgs {
+        root: &req.root,
+        project_kebab: &project_name,
+        pkg_snake: &pkg_snake,
+        linked_packages: &req.linked_packages,
+    };
+    templates_unity::push_unity_and_3d_files(&unity_args, &context, &mut candidates);
     write_missing_files(&req.root, candidates, &mut report)?;
     finalize_init_sync(&req.root, fetch_mode, lock_existed, &mut report)?;
     Ok(report)

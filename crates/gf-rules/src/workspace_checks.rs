@@ -171,7 +171,11 @@ pub fn check_dead_exports(
             && !is_ts_declaration_path(doc.path.as_str())
             && !is_django_migration_path(doc.path.as_str())
         {
-            let is_entry = is_entrypoint_file(&doc.path, ctx, config);
+            let is_entry = is_entrypoint_file(&doc.path, ctx, config)
+                || doc
+                    .unity
+                    .as_ref()
+                    .is_some_and(|u| u.is_unity_behaviour_script);
             check_doc_dead_exports(doc, is_entry, &ref_index, &mut diags);
         }
     }

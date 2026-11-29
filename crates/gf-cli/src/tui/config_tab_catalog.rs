@@ -4,8 +4,8 @@ use gf_core::{
     ArchetypeSetting, FeatureId, FrameworkId, GovernanceFlag, LanguageId, WorkspaceArchetype,
 };
 
-/// Ordered list of all 23 languages displayed in the Languages checkbox section.
-pub const ALL_LANGUAGES: [LanguageId; 23] = [
+/// Ordered list of all 24 languages displayed in the Languages checkbox section.
+pub const ALL_LANGUAGES: [LanguageId; 24] = [
     LanguageId::Rust,
     LanguageId::TypeScript,
     LanguageId::Python,
@@ -16,6 +16,7 @@ pub const ALL_LANGUAGES: [LanguageId; 23] = [
     LanguageId::Twig,
     LanguageId::Dart,
     LanguageId::McFunction,
+    LanguageId::ShaderLab,
     LanguageId::Shell,
     LanguageId::PowerShell,
     LanguageId::Yaml,
@@ -31,8 +32,8 @@ pub const ALL_LANGUAGES: [LanguageId; 23] = [
     LanguageId::Html,
 ];
 
-/// Ordered list of all 28 frameworks displayed in the Frameworks checkbox section.
-pub const ALL_FRAMEWORKS: [FrameworkId; 28] = [
+/// Ordered list of all 31 frameworks displayed in the Frameworks checkbox section.
+pub const ALL_FRAMEWORKS: [FrameworkId; 31] = [
     FrameworkId::CargoWorkspace,
     FrameworkId::DockerCompose,
     FrameworkId::PostgreSql,
@@ -58,6 +59,9 @@ pub const ALL_FRAMEWORKS: [FrameworkId; 28] = [
     FrameworkId::MinecraftMod,
     FrameworkId::Kilt,
     FrameworkId::DataPack,
+    FrameworkId::Unity,
+    FrameworkId::UnityPackage,
+    FrameworkId::VrChat,
     FrameworkId::Obsidian,
     FrameworkId::Quarto,
     FrameworkId::Jupyter,
@@ -81,14 +85,15 @@ pub const ALL_FEATURES: [FeatureId; 14] = [
     FeatureId::Diagrams,
 ];
 
-/// Ordered list of all 7 archetype radio choices (`Auto` + 6 explicit archetypes).
-pub const ALL_ARCHETYPE_SETTINGS: [ArchetypeSetting; 7] = [
+/// Ordered list of all 8 archetype radio choices (`Auto` + 7 explicit archetypes).
+pub const ALL_ARCHETYPE_SETTINGS: [ArchetypeSetting; 8] = [
     ArchetypeSetting::Auto,
     ArchetypeSetting::Explicit(WorkspaceArchetype::Minimal),
     ArchetypeSetting::Explicit(WorkspaceArchetype::Scripts),
     ArchetypeSetting::Explicit(WorkspaceArchetype::Infra),
     ArchetypeSetting::Explicit(WorkspaceArchetype::Knowledge),
     ArchetypeSetting::Explicit(WorkspaceArchetype::Academic),
+    ArchetypeSetting::Explicit(WorkspaceArchetype::Asset3d),
     ArchetypeSetting::Explicit(WorkspaceArchetype::Software),
 ];
 

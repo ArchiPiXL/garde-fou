@@ -129,15 +129,11 @@ fn golden_init_for_plsql_postgresql_and_mariadb_pass_with_zero_violations()
     ];
     for case in cases {
         let dir = temp_ws(case.tag)?;
-        let req = InitRequest {
-            root: dir.clone(),
-            project_name: Some(format!("demo-{}", case.tag)),
-            archetype: None,
-            languages: case.langs.iter().copied().collect::<BTreeSet<_>>(),
-            features: BTreeSet::new(),
-            frameworks: case.fws.iter().copied().collect::<BTreeSet<_>>(),
-            run_git_init: false,
-        };
+        let mut req = InitRequest::for_path(dir.clone());
+        req.project_name = Some(format!("demo-{}", case.tag));
+        req.languages = case.langs.iter().copied().collect::<BTreeSet<_>>();
+        req.frameworks = case.fws.iter().copied().collect::<BTreeSet<_>>();
+        req.run_git_init = false;
         run_init_with_sync_mode(&req, SkillsFetchMode::Offline)?;
         let mut cfg = Config::strict_defaults();
         cfg.integrity.require_lock = false;

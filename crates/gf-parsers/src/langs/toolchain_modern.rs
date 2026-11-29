@@ -178,6 +178,7 @@ pub fn audit_toolchain_file(path: &RepoPath, source: &str, doc: &mut UastDocumen
     let base = path.file_name();
     let low = base.to_ascii_lowercase();
     match low.as_str() {
+        "package.json" if super::unity::is_unity_package_json(source) => {}
         "package.json" => audit_package_json(path, source, doc),
         "libs.versions.toml" => audit_gradle_catalog(source, doc),
         "gradle-wrapper.properties" => audit_gradle_wrapper(source, &mut doc.tool_config_findings),

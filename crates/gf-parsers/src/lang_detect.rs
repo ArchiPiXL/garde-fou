@@ -73,6 +73,11 @@ const EXT_LANGUAGES: &[(&str, Language)] = &[
     ("ipynb", Language::Notebook),
     ("qmd", Language::Quarto),
     ("canvas", Language::JsonCanvas),
+    ("shader", Language::ShaderLab),
+    ("hlsl", Language::ShaderLab),
+    ("cginc", Language::ShaderLab),
+    ("compute", Language::ShaderLab),
+    ("glslinc", Language::ShaderLab),
 ];
 
 fn is_dockerfile_name(file_name: &str) -> bool {

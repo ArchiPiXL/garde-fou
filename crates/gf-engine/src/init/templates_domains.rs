@@ -197,16 +197,27 @@ fn has_script_only_lang(ctx: &ProjectContext) -> bool {
         && !has_software_lang(ctx)
 }
 
+fn is_unity_or_3d_init(ctx: &ProjectContext) -> bool {
+    ctx.frameworks.contains(&FrameworkId::UnityPackage)
+        || ctx.frameworks.contains(&FrameworkId::Unity)
+        || ctx.frameworks.contains(&FrameworkId::VrChat)
+        || ctx.languages.contains(&LanguageId::ShaderLab)
+}
+
+fn is_infra_init(ctx: &ProjectContext, has_sw: bool) -> bool {
+    ctx.frameworks.contains(&FrameworkId::DockerCompose)
+        || (ctx.features.contains(&FeatureId::Docker) && !has_sw)
+}
+
 #[rustfmt::skip]
 fn infer_init_archetype(ctx: &ProjectContext) -> WorkspaceArchetype {
     if ctx.frameworks.contains(&FrameworkId::Quarto) || ctx.frameworks.contains(&FrameworkId::Jupyter) {
         return WorkspaceArchetype::Academic;
     }
     if ctx.frameworks.contains(&FrameworkId::Obsidian) { return WorkspaceArchetype::Knowledge; }
+    if is_unity_or_3d_init(ctx) { return WorkspaceArchetype::Asset3d; }
     let has_sw = has_software_lang(ctx);
-    if ctx.frameworks.contains(&FrameworkId::DockerCompose) || (ctx.features.contains(&FeatureId::Docker) && !has_sw) {
-        return WorkspaceArchetype::Infra;
-    }
+    if is_infra_init(ctx, has_sw) { return WorkspaceArchetype::Infra; }
     if has_script_only_lang(ctx) { return WorkspaceArchetype::Scripts; }
     if has_sw || !ctx.frameworks.is_empty() { WorkspaceArchetype::Software } else { WorkspaceArchetype::Minimal }
 }

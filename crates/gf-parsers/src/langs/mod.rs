@@ -45,5 +45,6 @@ mod tool_config_py;
 pub mod toolchain_commands;
 pub mod toolchain_modern;
 pub mod ts;
+pub mod unity;
 pub mod xml;
 pub mod yaml;

@@ -22,13 +22,15 @@ pub enum WorkspaceArchetype {
     Knowledge,
     /// Academic / data-science repository (Jupyter `.ipynb` notebooks & Quarto `.qmd` courses).
     Academic,
+    /// 3D asset, Blender, shader, or modular UPM/VPM asset pack repository.
+    Asset3d,
     /// Full software engineering workspace enforcing strict 6-domain segregation.
     #[default]
     Software,
 }
 
 #[rustfmt::skip]
-const ARCHETYPE_NAMES: [&str; 6] = ["minimal", "scripts", "infra", "knowledge", "academic", "software"];
+const ARCHETYPE_NAMES: [&str; 7] = ["minimal", "scripts", "infra", "knowledge", "academic", "asset-3d", "software"];
 
 #[rustfmt::skip]
 const ARCHETYPE_ALIASES: &[(&str, WorkspaceArchetype)] = &[
@@ -38,35 +40,29 @@ const ARCHETYPE_ALIASES: &[(&str, WorkspaceArchetype)] = &[
     ("knowledge", WorkspaceArchetype::Knowledge), ("obsidian", WorkspaceArchetype::Knowledge),
     ("vault", WorkspaceArchetype::Knowledge), ("academic", WorkspaceArchetype::Academic),
     ("notebook", WorkspaceArchetype::Academic), ("notebooks", WorkspaceArchetype::Academic),
-    ("quarto", WorkspaceArchetype::Academic), ("software", WorkspaceArchetype::Software),
-    ("app", WorkspaceArchetype::Software),
+    ("quarto", WorkspaceArchetype::Academic),
+    ("asset-3d", WorkspaceArchetype::Asset3d), ("3d", WorkspaceArchetype::Asset3d),
+    ("3d-pack", WorkspaceArchetype::Asset3d), ("asset3d", WorkspaceArchetype::Asset3d),
+    ("software", WorkspaceArchetype::Software), ("app", WorkspaceArchetype::Software),
 ];
 
+#[rustfmt::skip]
 impl WorkspaceArchetype {
     /// All [`WorkspaceArchetype`] variants in deterministic order.
-    pub const ALL: [Self; 6] = [
-        Self::Minimal,
-        Self::Scripts,
-        Self::Infra,
-        Self::Knowledge,
-        Self::Academic,
-        Self::Software,
+    pub const ALL: [Self; 7] = [
+        Self::Minimal, Self::Scripts, Self::Infra, Self::Knowledge,
+        Self::Academic, Self::Asset3d, Self::Software,
     ];
 
     /// Parses a case-insensitive archetype slug from CLI or `garde-fou.toml`.
     #[must_use]
     pub fn from_config_str(raw: &str) -> Option<Self> {
-        ARCHETYPE_ALIASES
-            .iter()
-            .find(|(alias, _)| raw.eq_ignore_ascii_case(alias))
-            .map(|(_, id)| *id)
+        ARCHETYPE_ALIASES.iter().find(|(a, _)| raw.eq_ignore_ascii_case(a)).map(|(_, id)| *id)
     }
 
     /// Canonical lowercase archetype identifier.
     #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        ARCHETYPE_NAMES[self as usize]
-    }
+    pub const fn as_str(self) -> &'static str { ARCHETYPE_NAMES[self as usize] }
 }
 
 impl fmt::Display for WorkspaceArchetype {
@@ -160,7 +156,8 @@ impl ArchetypePolicy {
             },
             WorkspaceArchetype::Minimal
             | WorkspaceArchetype::Knowledge
-            | WorkspaceArchetype::Academic => Self {
+            | WorkspaceArchetype::Academic
+            | WorkspaceArchetype::Asset3d => Self {
                 archetype,
                 script_test_gate: ScriptTestGate::OnlyWhenTestsOrTddPresent,
                 dead_export_gate: DeadExportGate::Disabled,
@@ -187,6 +184,7 @@ impl ArchetypePolicy {
             WorkspaceArchetype::Academic => true,
             WorkspaceArchetype::Minimal
             | WorkspaceArchetype::Knowledge
+            | WorkspaceArchetype::Asset3d
             | WorkspaceArchetype::Software => false,
         }
     }
@@ -202,14 +200,11 @@ fn has_ext_in(path: &RepoPath, exts: &[&str]) -> bool {
         .is_some_and(|e| exts.iter().any(|cand| e.eq_ignore_ascii_case(cand)))
 }
 
+#[rustfmt::skip]
 fn classify_content_arch(path: &RepoPath, assets: &[&str], exts: &[&str]) -> Option<DomainKind> {
-    if assets.iter().any(|g| glob_matches(g, path.as_str())) {
-        Some(DomainKind::Asset)
-    } else if has_ext_in(path, exts) {
-        Some(DomainKind::Contenus)
-    } else {
-        None
-    }
+    if assets.iter().any(|g| glob_matches(g, path.as_str())) { Some(DomainKind::Asset) }
+    else if has_ext_in(path, exts) { Some(DomainKind::Contenus) }
+    else { None }
 }
 
 fn classify_ops_arch(path: &RepoPath, archetype: WorkspaceArchetype) -> Option<DomainKind> {
@@ -231,9 +226,7 @@ fn classify_ops_arch(path: &RepoPath, archetype: WorkspaceArchetype) -> Option<D
 #[must_use]
 #[rustfmt::skip]
 pub fn classify_path_for_archetype(
-    path: &RepoPath,
-    layout: &DomainLayoutConfig,
-    archetype: WorkspaceArchetype,
+    path: &RepoPath, layout: &DomainLayoutConfig, archetype: WorkspaceArchetype,
 ) -> DomainKind {
     let raw = path.as_str();
     if raw.starts_with(".agents/") || raw.starts_with(".obsidian/") { return DomainKind::Meta; }
@@ -241,6 +234,15 @@ pub fn classify_path_for_archetype(
         WorkspaceArchetype::Knowledge => classify_content_arch(path, KNOWLEDGE_ASSET_GLOBS, &["md", "canvas", "base"]),
         WorkspaceArchetype::Academic => classify_content_arch(path, ACADEMIC_ASSET_GLOBS, &["ipynb", "qmd", "md"]),
         WorkspaceArchetype::Scripts | WorkspaceArchetype::Infra => classify_ops_arch(path, archetype),
+        WorkspaceArchetype::Asset3d => {
+            if has_ext_in(path, &["shader", "hlsl", "cginc", "compute", "cs"]) {
+                Some(DomainKind::Code)
+            } else if path.extension().is_some_and(crate::domains::is_asset_extension) {
+                Some(DomainKind::Asset)
+            } else {
+                None
+            }
+        }
         WorkspaceArchetype::Minimal | WorkspaceArchetype::Software => None,
     };
     special.unwrap_or_else(|| classify_path(path, layout))

@@ -10,11 +10,9 @@ use serde::{Deserialize, Serialize};
 pub use crate::archetype_policy::{ArchetypeSetting, WorkspaceArchetype};
 pub use crate::framework_id::FrameworkId;
 
+#[rustfmt::skip]
 fn lookup_alias<T: Copy>(table: &[(&str, T)], raw: &str) -> Option<T> {
-    table
-        .iter()
-        .find(|(alias, _)| raw.eq_ignore_ascii_case(alias))
-        .map(|(_, id)| *id)
+    table.iter().find(|(a, _)| raw.eq_ignore_ascii_case(a)).map(|(_, id)| *id)
 }
 
 /// Primary programming and structured format languages active in a project.
@@ -66,13 +64,15 @@ pub enum LanguageId {
     Dart,
     /// Minecraft 1.21+ `.mcfunction` Data Pack ecosystem (`.mcfunction`, `pack.mcmeta`).
     McFunction,
+    /// Unity `ShaderLab` & HLSL/CGINC shader ecosystem (`.shader`, `.hlsl`, `.cginc`, `.compute`).
+    ShaderLab,
 }
 
 #[rustfmt::skip]
-const LANG_NAMES: [&str; 23] = [
+const LANG_NAMES: [&str; 24] = [
     "rust", "typescript", "python", "shell", "powershell", "yaml", "css",
     "xml", "toml", "markdown", "sql", "astro", "html", "go", "kotlin", "csharp", "plsql",
-    "mermaid", "plantuml", "php", "twig", "dart", "mcfunction",
+    "mermaid", "plantuml", "php", "twig", "dart", "mcfunction", "shaderlab",
 ];
 #[rustfmt::skip]
 const LANGUAGE_ALIASES: &[(&str, LanguageId)] = &[
@@ -97,6 +97,8 @@ const LANGUAGE_ALIASES: &[(&str, LanguageId)] = &[
     ("plantuml", LanguageId::PlantUml), ("puml", LanguageId::PlantUml),
     ("php", LanguageId::Php), ("twig", LanguageId::Twig), ("dart", LanguageId::Dart),
     ("mcfunction", LanguageId::McFunction), ("datapack", LanguageId::McFunction),
+    ("shaderlab", LanguageId::ShaderLab), ("shader", LanguageId::ShaderLab),
+    ("hlsl", LanguageId::ShaderLab), ("cginc", LanguageId::ShaderLab),
 ];
 
 impl LanguageId {

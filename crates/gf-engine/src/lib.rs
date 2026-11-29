@@ -23,6 +23,7 @@ pub mod scanners;
 pub mod sql_context;
 pub mod types;
 pub mod uninstall;
+pub mod unity_dep_graph;
 pub mod watch;
 
 use std::path::Path;

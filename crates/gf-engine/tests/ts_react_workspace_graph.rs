@@ -217,6 +217,7 @@ fn scaffold_ts_stack_and_check(
         features,
         frameworks,
         run_git_init: true,
+        linked_packages: Vec::new(),
     })?;
     let toml_raw = fs::read_to_string(dir.join("garde-fou.toml"))?;
     assert!(toml_raw.contains("[tools.typescript]"));

@@ -79,6 +79,8 @@ pub enum Language {
     Dart,
     /// Minecraft 1.21+ Brigadier Data Pack function (`.mcfunction`).
     McFunction,
+    /// Unity `ShaderLab` / HLSL / CGINC / Compute shader (`.shader`, `.hlsl`, `.cginc`, `.compute`).
+    ShaderLab,
     /// Non-text binary media or font asset (`.png`, `.woff2`, `.pdf`, etc.).
     BinaryAsset,
     /// Unclassified text or source file.
@@ -131,6 +133,7 @@ impl Language {
                     | Self::PlantUml
                     | Self::GettextPo
                     | Self::FluentFtl
+                    | Self::ShaderLab
                     | Self::BinaryAsset
             )
     }

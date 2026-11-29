@@ -147,6 +147,18 @@ pub fn execute_pipeline(env: &PipelineEnv<'_>) -> Result<CheckReport, EngineErro
     assemble_report(env, inputs, outcomes)
 }
 
+fn extend_filtered(
+    out: &mut Vec<Diagnostic>,
+    staged: Option<&BTreeSet<RepoPath>>,
+    diags: impl IntoIterator<Item = Diagnostic>,
+) {
+    for diag in diags {
+        if staged.is_none_or(|s| s.contains(&diag.path)) {
+            out.push(diag);
+        }
+    }
+}
+
 fn assemble_report(
     env: &PipelineEnv<'_>,
     inputs: ReportInputs<'_>,
@@ -183,11 +195,12 @@ fn assemble_report(
         &docs,
     )?);
 
-    for diag in evaluate_workspace_sorted(&docs, &inputs.context, inputs.config) {
-        if inputs.staged_filter.is_none_or(|s| s.contains(&diag.path)) {
-            diagnostics.push(diag);
-        }
-    }
+    let ws_diags = evaluate_workspace_sorted(&docs, &inputs.context, inputs.config)
+        .into_iter()
+        .chain(crate::unity_dep_graph::check_interproject_unity_deps(
+            env.root, &docs,
+        ));
+    extend_filtered(&mut diagnostics, inputs.staged_filter, ws_diags);
     diagnostics.sort();
 
     Ok(CheckReport {

@@ -198,7 +198,9 @@ fn academic_starter_files(ctx: &ProjectContext) -> Vec<(String, String)> {
 /// Collects proportional starter files for `Minimal`, `Scripts`, `Infra`, `Knowledge`, and `Academic`.
 pub fn archetype_starter_files(ctx: &ProjectContext) -> Vec<(String, String)> {
     match ctx.archetype {
-        WorkspaceArchetype::Minimal | WorkspaceArchetype::Software => Vec::new(),
+        WorkspaceArchetype::Minimal
+        | WorkspaceArchetype::Software
+        | WorkspaceArchetype::Asset3d => Vec::new(),
         WorkspaceArchetype::Scripts => scripts_starter_files(ctx),
         WorkspaceArchetype::Infra => vec![
             (

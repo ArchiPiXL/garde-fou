@@ -36,6 +36,10 @@ mod tool_checks;
 mod toolchain_checks;
 mod ts_import_resolver;
 mod type_and_uast_checks;
+mod unity_asmdef_checks;
+mod unity_checks;
+mod unity_manifest_checks;
+mod unity_meta_asmdef;
 mod web_edge_workspace_checks;
 mod workspace_checks;
 
@@ -151,6 +155,7 @@ pub fn evaluate_workspace(
         check_workspace_web_edge(docs, config),
         check_workspace_academic(docs),
         toolchain_checks::check_workspace_toolchains_and_mern(docs, ctx),
+        unity_checks::check_workspace_unity_and_3d(docs, ctx),
         check_architecture_purity(docs, config),
     ])
 }

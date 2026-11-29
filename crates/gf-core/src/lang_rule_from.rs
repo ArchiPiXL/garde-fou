@@ -17,6 +17,10 @@ use crate::php_symfony_violations::{
 use crate::py_ecosystems_violations::{
     DjangoViolation, LlmAgentViolation, MlDlViolation, NiceGuiViolation, PyEcosystemViolation,
 };
+use crate::unity_violations::{
+    Asset3dViolation, ShaderViolation, UnityDepViolation, UnityEcosystemViolation, UnityViolation,
+    VrChatViolation,
+};
 
 macro_rules! impl_from_ext {
     ($($ty:ty),+ $(,)?) => {
@@ -50,4 +54,10 @@ impl_from_ext!(
     MinecraftViolation,
     MinecraftModViolation,
     McFunctionViolation,
+    UnityEcosystemViolation,
+    UnityViolation,
+    VrChatViolation,
+    ShaderViolation,
+    Asset3dViolation,
+    UnityDepViolation,
 );

@@ -13,32 +13,16 @@ pub const MANAGED_START: &str = "# >>> garde-fou managed >>>";
 /// Closing marker of the Garde-fou managed `.gitignore` block.
 pub const MANAGED_END: &str = "# <<< garde-fou managed <<<";
 
+#[rustfmt::skip]
 const BASE_OS_EDITOR: &[&str] = &[
-    ".DS_Store",
-    "Thumbs.db",
-    "*.swp",
-    "*.swo",
-    "*~",
-    ".idea/",
-    ".vscode/*",
-    "!.vscode/extensions.json",
+    ".DS_Store", "Thumbs.db", "*.swp", "*.swo", "*~", ".idea/", ".vscode/*", "!.vscode/extensions.json",
 ];
 
+#[rustfmt::skip]
 const BASE_GARDE_FOU_COV: &[&str] = &[
-    ".garde-fou-cache/",
-    "lcov.info",
-    "coverage/",
-    "*.profraw",
-    "*.profdata",
-    "mutants.out*/",
-    "reports/mutation/",
-    ".stryker-tmp/",
-    "StrykerOutput/",
-    ".mutmut-cache",
-    "build/reports/pitest/",
-    "gremlins-report.json",
-    "infection-report.json",
-    "infection*.log",
+    ".garde-fou-cache/", "lcov.info", "coverage/", "*.profraw", "*.profdata", "mutants.out*/",
+    "reports/mutation/", ".stryker-tmp/", "StrykerOutput/", ".mutmut-cache",
+    "build/reports/pitest/", "gremlins-report.json", "infection-report.json", "infection*.log",
 ];
 
 const BASE_SECRETS_ENV: &[&str] = &[".env", ".env.*", "!.env.example", "*.pem", "*.key"];
@@ -135,6 +119,12 @@ fn append_framework_sections(out: &mut String, ctx: &ProjectContext, seen: &mut 
     }
     if ctx.features.contains(&FeatureId::PandaCss) {
         append_section(out, "Panda CSS", &["styled-system/"], seen);
+    }
+    for (title, entries) in crate::gitignore_unity::unity_and_3d_sections(ctx)
+        .into_iter()
+        .flatten()
+    {
+        append_section(out, title, entries, seen);
     }
 }
 

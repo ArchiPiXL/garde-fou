@@ -25,13 +25,22 @@ fn any_root_file(root: &Path, names: &[&str]) -> bool {
 
 const PRIMARY_MANIFESTS: &[&str] = &[
     "Cargo.toml",
-    "package.json",
     "go.mod",
     "go.work",
     "build.gradle.kts",
     "build.gradle",
     "settings.gradle.kts",
 ];
+
+/// Returns `true` when `root/package.json` is a Unity UPM / `VRChat` VPM package (not Node.js).
+#[must_use]
+pub fn is_unity_pkg_root(root: &Path) -> bool {
+    if root.join("package.json.meta").is_file() {
+        return true;
+    }
+    std::fs::read_to_string(root.join("package.json"))
+        .is_ok_and(|raw| gf_parsers::langs::unity::is_unity_package_json(&raw))
+}
 
 fn is_primary_source_file(p: &RepoPath) -> bool {
     let is_dotnet = p.extension().is_some_and(|e| {
@@ -64,7 +73,9 @@ fn has_python_app_layout(root: &Path, files: &[RepoPath]) -> bool {
 }
 
 fn has_primary_app_source(root: &Path, files: &[RepoPath]) -> bool {
-    any_root_file(root, PRIMARY_MANIFESTS)
+    let has_node_pkg = root.join("package.json").is_file() && !is_unity_pkg_root(root);
+    has_node_pkg
+        || any_root_file(root, PRIMARY_MANIFESTS)
         || root.join("crates").is_dir()
         || files.iter().any(is_primary_source_file)
         || has_python_app_layout(root, files)
@@ -81,8 +92,11 @@ const NODE_PKG_FRAMEWORKS: &[(&str, FrameworkId)] = &[
     ("\"mongodb\"", FrameworkId::Mongoose), ("\"@types/node\"", FrameworkId::NodeJs),
 ];
 
-/// Detects Node/JS/MERN frameworks from `package.json` contents.
+/// Detects Node/JS/MERN frameworks from `package.json` contents (skipped for Unity UPM/VPM).
 pub fn detect_node_pkg_frameworks(pkg_json: &str, out: &mut BTreeSet<FrameworkId>) {
+    if gf_parsers::langs::unity::is_unity_package_json(pkg_json) {
+        return;
+    }
     for &(needle, fw) in NODE_PKG_FRAMEWORKS {
         if pkg_json.contains(needle) {
             out.insert(fw);
@@ -96,7 +110,26 @@ pub fn detect_node_pkg_frameworks(pkg_json: &str, out: &mut BTreeSet<FrameworkId
     }
 }
 
-/// Detects `Quarto`, `Jupyter`, `Obsidian`, and `DockerCompose` frameworks from workspace files.
+fn detect_unity_frameworks_into(root: &Path, frameworks: &mut BTreeSet<FrameworkId>) {
+    if is_unity_pkg_root(root) {
+        frameworks.insert(FrameworkId::UnityPackage);
+        frameworks.insert(FrameworkId::Unity);
+        if std::fs::read_to_string(root.join("package.json"))
+            .is_ok_and(|raw| raw.contains("\"vpmDependencies\"") || raw.contains("com.vrchat."))
+        {
+            frameworks.insert(FrameworkId::VrChat);
+        }
+    }
+    if root.join("ProjectSettings").is_dir() || root.join("Packages/manifest.json").is_file() {
+        frameworks.insert(FrameworkId::Unity);
+    }
+    if root.join("Packages/vpm-manifest.json").is_file() {
+        frameworks.insert(FrameworkId::Unity);
+        frameworks.insert(FrameworkId::VrChat);
+    }
+}
+
+/// Detects `Quarto`, `Jupyter`, `Obsidian`, `DockerCompose`, `Unity`, and `VrChat` frameworks.
 pub fn detect_extra_frameworks_into(
     root: &Path,
     files: &[RepoPath],
@@ -129,6 +162,7 @@ pub fn detect_extra_frameworks_into(
     {
         frameworks.insert(FrameworkId::DockerCompose);
     }
+    detect_unity_frameworks_into(root, frameworks);
 }
 
 fn has_knowledge_only_files(files: &[RepoPath]) -> bool {
@@ -174,7 +208,16 @@ fn is_infra_workspace(root: &Path, ctx: &ProjectContext) -> bool {
         || ctx.features.contains(&FeatureId::Docker)
 }
 
-/// Deterministically classifies a repository into one of the 6 proportional [`WorkspaceArchetype`]s.
+#[rustfmt::skip]
+fn is_asset_3d_workspace(files: &[RepoPath], ctx: &ProjectContext) -> bool {
+    ctx.frameworks.contains(&FrameworkId::UnityPackage)
+        || ctx.languages.contains(&LanguageId::ShaderLab)
+        || files.iter().any(|p| p.extension().is_some_and(|e| matches!(
+            e.to_ascii_lowercase().as_str(), "blend" | "fbx" | "glb" | "shader" | "hlsl" | "cginc"
+        )))
+}
+
+/// Deterministically classifies a repository into one of the 7 proportional [`WorkspaceArchetype`]s.
 #[must_use]
 pub fn detect_workspace_archetype(
     root: &Path,
@@ -186,6 +229,9 @@ pub fn detect_workspace_archetype(
         || ctx.frameworks.contains(&FrameworkId::Jupyter);
     if has_academic_fw && !has_app {
         return WorkspaceArchetype::Academic;
+    }
+    if is_asset_3d_workspace(files, ctx) && !has_app {
+        return WorkspaceArchetype::Asset3d;
     }
     if has_app {
         return WorkspaceArchetype::Software;

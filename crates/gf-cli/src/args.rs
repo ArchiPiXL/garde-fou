@@ -125,9 +125,12 @@ pub struct InitArgs {
     /// Infrastructure & fortress feature(s) (`docker`, `git-hooks`, `ci-github`, `task-runner`, `ui`, `panda-css`, `m3e`, `w3c`, `i18n`, `content`, `tdd`, `storybook`).
     #[arg(long = "feature", value_name = "FEAT", value_delimiter = ',')]
     pub features: Vec<String>,
-    /// Framework(s) (`cargo-workspace`, `react`, `astro`, `nextjs`, `fastapi`, `django`, `react-router`, `cloudflare-workers`, `drizzle`, `docker-compose`, `obsidian`, `quarto`, `jupyter`).
+    /// Framework(s) (`cargo-workspace`, `react`, `astro`, `nextjs`, `fastapi`, `django`, `react-router`, `cloudflare-workers`, `drizzle`, `docker-compose`, `obsidian`, `quarto`, `jupyter`, `unity`, `upm`, `vrchat`).
     #[arg(long = "framework", value_name = "FW", value_delimiter = ',')]
     pub frameworks: Vec<String>,
+    /// Local UPM/VPM package path(s) to wire into `Packages/manifest.json` (`--link ../shared-3d-pack`).
+    #[arg(long = "link", value_name = "PATH")]
+    pub links: Vec<String>,
     /// Interactive / non-interactive mode switches.
     #[command(flatten)]
     pub mode: InitModeFlags,

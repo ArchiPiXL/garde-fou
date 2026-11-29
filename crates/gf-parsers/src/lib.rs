@@ -81,6 +81,9 @@ pub fn build_binary_asset_document(
         extension,
         hazards: Vec::new(),
     });
+    if let Some(backup) = langs::unity::check_3d_backup_path(path) {
+        doc.lang_rule_findings.push(backup);
+    }
     Ok(doc)
 }
 
@@ -101,6 +104,7 @@ pub fn parse_source_with_context(
         sql_dialect_hint,
     };
     let mut doc = dispatch_language_extractor(lang, path, source, ctx)?;
+    langs::unity::enrich::enrich_unity_and_3d(lang, path, source, &mut doc);
     langs::toolchain_commands::maybe_audit_legacy_cli_commands(lang, path, source, &mut doc);
     doc.secret_findings = secrets::extract_secret_findings(path, source);
     if classify_path(path, domains) == DomainKind::Tests

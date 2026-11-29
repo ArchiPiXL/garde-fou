@@ -114,6 +114,9 @@ fn check_asset_links_and_orphans(
 ) {
     let known_paths: BTreeSet<&str> = docs.iter().map(|d| d.path.as_str()).collect();
     let referenced_assets = collect_referenced_assets(docs, &known_paths, out);
+    if archetype == WorkspaceArchetype::Asset3d {
+        return;
+    }
 
     for doc in docs {
         let is_orphan = classify_path_for_archetype(&doc.path, &config.domains, archetype)

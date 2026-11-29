@@ -57,6 +57,18 @@ fn should_descend(entry_path: &Path, root: &Path) -> bool {
                 | ".ipynb_checkpoints"
                 | ".virtual_documents"
                 | ".trash"
+                | "Library"
+                | "library"
+                | "Temp"
+                | "temp"
+                | "Obj"
+                | "obj"
+                | "Logs"
+                | "logs"
+                | "UserSettings"
+                | "MemoryCaptures"
+                | "ClientSimStorage"
+                | ".audiolink_pipeline"
         )
     })
 }
@@ -76,10 +88,61 @@ pub fn peek_extensionless_shebang(full_path: &Path) -> Option<Language> {
     detect_shebang_language(first_line)
 }
 
+fn is_unity_or_3d_extra_file(repo_path: &RepoPath) -> bool {
+    let base = repo_path.file_name();
+    if base.eq_ignore_ascii_case(".gitattributes")
+        || base.eq_ignore_ascii_case("vpm-manifest.json")
+        || repo_path.as_str() == "Packages/manifest.json"
+        || repo_path.as_str().ends_with("/Packages/manifest.json")
+    {
+        return true;
+    }
+    let Some(ext) = repo_path.extension() else {
+        return false;
+    };
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        "meta"
+            | "asmdef"
+            | "asmref"
+            | "mat"
+            | "prefab"
+            | "unity"
+            | "anim"
+            | "controller"
+            | "overridecontroller"
+            | "asset"
+            | "mask"
+            | "lighting"
+            | "physicmaterial"
+            | "physicsmaterial2d"
+            | "shadergraph"
+            | "shadersubgraph"
+            | "preset"
+            | "mixer"
+            | "rendertexture"
+            | "cubemap"
+            | "blend"
+            | "blend1"
+            | "blend2"
+            | "blend3"
+            | "fbx"
+            | "glb"
+            | "spp"
+            | "psd"
+            | "kra"
+            | "exr"
+            | "hdr"
+            | "tga"
+            | "unitypackage"
+    )
+}
+
 fn is_discovered_target(root: &Path, repo_path: &RepoPath, config: &Config) -> bool {
     let lang = detect_language(repo_path);
     if lang.is_always_discovered()
         || is_audited_tool_config_file(repo_path)
+        || is_unity_or_3d_extra_file(repo_path)
         || (matches!(lang, Language::Json | Language::Toml)
             && classify_path(repo_path, &config.domains) == DomainKind::Texte)
     {

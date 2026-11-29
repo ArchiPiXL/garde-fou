@@ -62,15 +62,21 @@ pub enum FrameworkId {
     Kilt,
     /// Minecraft 1.21+ Data Pack (`pack.mcmeta`, `data/*/function/*.mcfunction`).
     DataPack,
+    /// Unity 2022.3+ project (`Assets/`, `Packages/manifest.json`, `ProjectSettings/`, `.asmdef`).
+    Unity,
+    /// Reusable Unity UPM / `VRChat` VPM modular package (`package.json` with `"unity"`/`"vpmDependencies"`).
+    UnityPackage,
+    /// `VRChat` SDK3 Worlds (`UdonSharp`), Avatars & VPM (`Packages/vpm-manifest.json`).
+    VrChat,
 }
 
 #[rustfmt::skip]
-const FRAMEWORK_NAMES: [&str; 28] = [
+const FRAMEWORK_NAMES: [&str; 31] = [
     "cargo-workspace", "react", "astro", "nextjs", "fastapi", "django", "react-router",
     "cloudflare-workers", "drizzle", "docker-compose", "obsidian", "quarto", "jupyter",
     "nodejs", "express", "mongoose", "nicegui", "pytorch", "tensorflow", "langchain",
     "postgresql", "mariadb", "symfony", "doctrine", "flutter", "minecraft-mod", "kilt",
-    "datapack",
+    "datapack", "unity", "upm", "vrchat",
 ];
 
 #[rustfmt::skip]
@@ -97,6 +103,9 @@ const FRAMEWORK_ALIASES: &[(&str, FrameworkId)] = &[
     ("flutter", FrameworkId::Flutter),
     ("minecraft-mod", FrameworkId::MinecraftMod), ("fabric", FrameworkId::MinecraftMod), ("neoforge", FrameworkId::MinecraftMod),
     ("kilt", FrameworkId::Kilt), ("datapack", FrameworkId::DataPack), ("mc-datapack", FrameworkId::DataPack),
+    ("unity", FrameworkId::Unity), ("upm", FrameworkId::UnityPackage),
+    ("vpm-package", FrameworkId::UnityPackage), ("unity-package", FrameworkId::UnityPackage),
+    ("vrchat", FrameworkId::VrChat), ("vrc", FrameworkId::VrChat), ("udonsharp", FrameworkId::VrChat),
 ];
 
 const CARGO_ENTRIES: &[&str] = &[
@@ -193,13 +202,15 @@ const SYMFONY_ENTRIES: &[&str] = &[
 ];
 
 const FLUTTER_ENTRIES: &[&str] = &["lib/main.dart", "test/**", "integration_test/**"];
+const UNITY_ENTRIES: &[&str] = &["Assets/**/*.cs", "Runtime/**/*.cs", "Editor/**/*.cs"];
 
 #[rustfmt::skip]
-const FRAMEWORK_ENTRIES: [&[&str]; 28] = [
+const FRAMEWORK_ENTRIES: [&[&str]; 31] = [
     CARGO_ENTRIES, REACT_ENTRIES, ASTRO_ENTRIES, NEXT_ENTRIES, FASTAPI_ENTRIES,
     DJANGO_ENTRIES, REACT_ROUTER_ENTRIES, CLOUDFLARE_ENTRIES, DRIZZLE_ENTRIES,
     &[], &[], &[], &[], NODE_ENTRIES, NODE_ENTRIES, &[], NICEGUI_ENTRIES,
     &[], &[], &[], &[], &[], SYMFONY_ENTRIES, &[], FLUTTER_ENTRIES, &[], &[], &[],
+    UNITY_ENTRIES, UNITY_ENTRIES, UNITY_ENTRIES,
 ];
 
 impl FrameworkId {
