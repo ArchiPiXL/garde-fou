@@ -3,16 +3,6 @@
 
 use gf_core::{FeatureId, FrameworkId, LanguageId, ProjectContext};
 
-const PANDA_CONFIG_TS: &str = "export default {\n  preflight: true,\n  strictTokens: true,\n  strictPropertyValues: true,\n  include: [\"./src/**/*.{ts,tsx}\"],\n  outdir: \"styled-system\",\n};\n";
-const DRIZZLE_CONFIG_TS: &str = "export default {\n  dialect: \"sqlite\",\n  schema: \"./src/index.ts\",\n  out: \"./migrations\",\n};\n";
-const MIGRATION_INIT_SQL: &str = "CREATE TABLE IF NOT EXISTS app_items (\n  id INTEGER PRIMARY KEY NOT NULL,\n  title TEXT NOT NULL\n);\n";
-
-fn render_wrangler_toml(project_kebab: &str) -> String {
-    format!(
-        "name = \"{project_kebab}\"\nmain = \"src/index.ts\"\ncompatibility_date = \"2026-03-01\"\ncompatibility_flags = [\"nodejs_compat\"]\n"
-    )
-}
-
 fn render_astro_page(project_kebab: &str, ctx: &ProjectContext) -> String {
     let has_logo =
         ctx.features.contains(&FeatureId::Ui) || ctx.features.contains(&FeatureId::Content);
@@ -30,35 +20,52 @@ fn render_astro_page(project_kebab: &str, ctx: &ProjectContext) -> String {
 fn dependencies_block(ctx: &ProjectContext) -> String {
     let mut deps = Vec::new();
     for (fw, pkg) in [
-        (FrameworkId::Astro, "\"astro\": \"^5.0.0\""),
+        (FrameworkId::Astro, "\"astro\": \"^7.4.0\""),
         (FrameworkId::NextJs, "\"next\": \"^15.0.0\""),
         (FrameworkId::ReactRouter, "\"react-router\": \"^7.2.0\""),
         (FrameworkId::CloudflareWorkers, "\"@cloudflare/workers-types\": \"^4.20260301.0\""),
-        (FrameworkId::Drizzle, "\"drizzle-orm\": \"^0.40.0\""),
+        (FrameworkId::Drizzle, "\"drizzle-orm\": \"^0.45.0\""),
         (FrameworkId::Express, "\"express\": \"^5.0.1\""),
         (FrameworkId::Mongoose, "\"mongoose\": \"^8.10.0\""),
     ] {
         if ctx.frameworks.contains(&fw) { deps.push(pkg); }
     }
-    if ctx.features.contains(&FeatureId::PandaCss) { deps.push("\"@pandacss/dev\": \"^0.51.0\""); }
+    if ctx.features.contains(&FeatureId::PandaCss) { deps.push("\"@pandacss/dev\": \"^2.6.0\""); }
     if [FrameworkId::React, FrameworkId::Astro, FrameworkId::NextJs, FrameworkId::ReactRouter].iter().any(|fw| ctx.frameworks.contains(fw)) {
         deps.push("\"react\": \"^19.0.0\"");
+    }
+    if ctx.frameworks.contains(&FrameworkId::ReactRouter) {
+        deps.push("\"@react-router/node\": \"^7.2.0\"");
+        deps.push("\"isbot\": \"^5.1.0\"");
+        deps.push("\"react-dom\": \"^19.0.0\"");
     }
     if deps.is_empty() { String::from("{}") } else { format!("{{\n    {}\n  }}", deps.join(",\n    ")) }
 }
 
-fn package_json(project_kebab: &str, ctx: &ProjectContext) -> String {
+fn package_json(project_kebab: &str, ctx: &ProjectContext, uses_jsx: bool) -> String {
     let deps = dependencies_block(ctx);
+    let dev_deps = super::templates_web_edge::dev_dependencies_block(ctx, uses_jsx);
+    let scripts = super::templates_web_edge::scripts_block(ctx);
+    let overrides = if ctx.frameworks.contains(&FrameworkId::Drizzle) {
+        ",\n  \"pnpm\": {\n    \"overrides\": {\n      \"esbuild\": \"^0.25.0\"\n    }\n  }"
+    } else {
+        ""
+    };
     format!(
-        "{{\n  \"name\": \"{project_kebab}\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"packageManager\": \"pnpm@10.6.5\",\n  \"dependencies\": {deps},\n  \"devDependencies\": {{\n    \"typescript\": \"^5.7.0\",\n    \"vitest\": \"^3.0.0\"\n  }}\n}}\n"
+        "{{\n  \"name\": \"{project_kebab}\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"packageManager\": \"pnpm@10.6.5\",\n  \"scripts\": {scripts},\n  \"dependencies\": {deps},\n  \"devDependencies\": {dev_deps}{overrides}\n}}\n"
     )
 }
 
 #[rustfmt::skip]
-fn tsconfig_json(uses_jsx: bool) -> String {
+fn tsconfig_json(ctx: &ProjectContext, uses_jsx: bool) -> String {
     let jsx_line = if uses_jsx { ",\n    \"jsx\": \"preserve\"" } else { "" };
+    let include = if ctx.frameworks.contains(&FrameworkId::ReactRouter) {
+        "[\"src\", \"app\", \"tests\"]"
+    } else {
+        "[\"src\", \"tests\"]"
+    };
     format!(
-        "{{\n  \"compilerOptions\": {{\n    \"target\": \"ES2023\",\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"Bundler\",\n    \"strict\": true,\n    \"noUncheckedIndexedAccess\": true,\n    \"exactOptionalPropertyTypes\": true,\n    \"noImplicitOverride\": true,\n    \"isolatedModules\": true,\n    \"noEmit\": true{jsx_line}\n  }},\n  \"include\": [\"src\", \"tests\"]\n}}\n"
+        "{{\n  \"compilerOptions\": {{\n    \"target\": \"ES2022\",\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"Bundler\",\n    \"strict\": true,\n    \"noUncheckedIndexedAccess\": true,\n    \"exactOptionalPropertyTypes\": true,\n    \"noImplicitOverride\": true,\n    \"isolatedModules\": true,\n    \"skipLibCheck\": true,\n    \"noEmit\": true{jsx_line}\n  }},\n  \"include\": {include}\n}}\n"
     )
 }
 
@@ -186,22 +193,6 @@ fn storybook_atom_files() -> [(String, String); 3] {
 }
 
 #[rustfmt::skip]
-fn append_edge_and_panda_files(project_kebab: &str, ctx: &ProjectContext, files: &mut Vec<(String, String)>) {
-    if ctx.features.contains(&FeatureId::PandaCss) {
-        files.push((String::from("panda.config.ts"), String::from(PANDA_CONFIG_TS)));
-    }
-    if ctx.frameworks.contains(&FrameworkId::CloudflareWorkers) {
-        files.push((String::from("wrangler.toml"), render_wrangler_toml(project_kebab)));
-    }
-    if ctx.frameworks.contains(&FrameworkId::Drizzle) {
-        files.push((String::from("drizzle.config.ts"), String::from(DRIZZLE_CONFIG_TS)));
-    }
-    if ctx.languages.contains(&LanguageId::Sql) {
-        files.push((String::from("migrations/0001_init.sql"), String::from(MIGRATION_INIT_SQL)));
-    }
-}
-
-#[rustfmt::skip]
 fn ctx_uses_jsx(ctx: &ProjectContext) -> bool {
     [FrameworkId::Astro, FrameworkId::NextJs, FrameworkId::React, FrameworkId::ReactRouter]
         .iter()
@@ -225,12 +216,12 @@ pub fn web_files(project_kebab: &str, ctx: &ProjectContext) -> Vec<(String, Stri
     let uses_jsx = ctx_uses_jsx(ctx);
 
     let mut files = vec![
-        (String::from("package.json"), package_json(project_kebab, ctx)),
-        (String::from("tsconfig.json"), tsconfig_json(uses_jsx)),
+        (String::from("package.json"), package_json(project_kebab, ctx, uses_jsx)),
+        (String::from("tsconfig.json"), tsconfig_json(ctx, uses_jsx)),
         (String::from("src/index.ts"), render_index_ts(has_i18n)),
         (String::from("tests/index.test.ts"), render_test_ts(has_i18n)),
     ];
-    append_edge_and_panda_files(project_kebab, ctx, &mut files);
+    super::templates_web_edge::append_edge_and_framework_files(project_kebab, ctx, &mut files);
     if ctx.features.contains(&FeatureId::Storybook) {
         files.extend(storybook_atom_files());
     }

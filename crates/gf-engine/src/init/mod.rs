@@ -9,6 +9,7 @@ mod templates_mern;
 mod templates_python;
 mod templates_rust;
 mod templates_web;
+mod templates_web_edge;
 
 use std::collections::BTreeSet;
 use std::fs;

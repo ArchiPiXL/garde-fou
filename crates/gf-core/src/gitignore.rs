@@ -82,6 +82,8 @@ const LANG_IGNORES: &[IgnoreSpec<LanguageId>] = &[
     IgnoreSpec::new(LanguageId::Go, "Go", &["bin/", "*.test", "*.out"]),
     IgnoreSpec::new(LanguageId::Kotlin, "Kotlin / Gradle", &[".gradle/", "build/", ".kotlin/"]),
     IgnoreSpec::new(LanguageId::CSharp, "C# / .NET", &["bin/", "obj/", "*.user"]),
+    IgnoreSpec::new(LanguageId::Php, "PHP / Symfony", &["vendor/", "var/", ".phpunit.result.cache"]),
+    IgnoreSpec::new(LanguageId::Dart, "Dart / Flutter", &[".dart_tool/", "build/", ".flutter-plugins-dependencies"]),
 ];
 
 fn append_language_sections(out: &mut String, ctx: &ProjectContext, seen: &mut BTreeSet<String>) {
@@ -115,7 +117,7 @@ const FRAMEWORK_IGNORES: &[IgnoreSpec<FrameworkId>] = &[
     IgnoreSpec::new(FrameworkId::Astro, "Astro", &[".astro/"]),
     IgnoreSpec::new(FrameworkId::NextJs, "Next.js", &[".next/", "out/"]),
     IgnoreSpec::new(FrameworkId::ReactRouter, "React Router", &[".react-router/", "build/"]),
-    IgnoreSpec::new(FrameworkId::CloudflareWorkers, "Cloudflare Workers", &[".wrangler/", ".dev.vars"]),
+    IgnoreSpec::new(FrameworkId::CloudflareWorkers, "Cloudflare Workers", &[".wrangler/", ".dev.vars", "worker-configuration.d.ts"]),
     IgnoreSpec::new(FrameworkId::Django, "Django", &["db.sqlite3", "staticfiles/"]),
     IgnoreSpec::new(FrameworkId::Jupyter, "Jupyter", &[".ipynb_checkpoints/", "/.virtual_documents/"]),
     IgnoreSpec::new(FrameworkId::Quarto, "Quarto", &["/.quarto/", "/_site/", "/_book/", "/*_files/"]),

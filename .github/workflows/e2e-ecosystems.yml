@@ -1,0 +1,169 @@
+---
+name: e2e-ecosystems
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - "crates/gf-core/src/gitignore.rs"
+      - "crates/gf-engine/src/init/**"
+      - "crates/gf-engine/src/adapters/**"
+      - "crates/gf-engine/tests/e2e_real_builds.rs"
+      - "crates/gf-engine/tests/e2e_real_builds/**"
+      - ".github/workflows/e2e-ecosystems.yml"
+  pull_request:
+    paths:
+      - "crates/gf-core/src/gitignore.rs"
+      - "crates/gf-engine/src/init/**"
+      - "crates/gf-engine/src/adapters/**"
+      - "crates/gf-engine/tests/e2e_real_builds.rs"
+      - "crates/gf-engine/tests/e2e_real_builds/**"
+      - ".github/workflows/e2e-ecosystems.yml"
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  GARDE_E2E_REQUIRE_ALL: "1"
+
+jobs:
+  e2e-web:
+    name: Live Crucible — Web & Edge (Node, pnpm, Panda, Wrangler, Drizzle, Astro, React Router)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build `garde` and run Web & Edge Live Crucible
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p gf-cli --bin garde
+          cargo test -p gf-engine --test e2e_real_builds e2e_web_edge -- --ignored --nocapture --test-threads=1
+
+  e2e-php:
+    name: Live Crucible — PHP & Symfony (Composer, PHPUnit, PHPStan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer
+      - name: Build `garde` and run PHP / Symfony Live Crucible
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p gf-cli --bin garde
+          cargo test -p gf-engine --test e2e_real_builds e2e_php_symfony -- --ignored --nocapture --test-threads=1
+
+  e2e-jvm:
+    name: Live Crucible — Kotlin, Gradle .kts & Minecraft Kilt
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.12"
+      - name: Build `garde` and run JVM / Kotlin / Gradle Live Crucible
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p gf-cli --bin garde
+          cargo test -p gf-engine --test e2e_real_builds e2e_jvm_kotlin_gradle -- --ignored --nocapture --test-threads=1
+
+  e2e-python:
+    name: Live Crucible — Python, uv, Django, NiceGUI & AI CPU
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v5
+      - name: Build `garde` and run Python / uv Live Crucible
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p gf-cli --bin garde
+          cargo test -p gf-engine --test e2e_real_builds e2e_python_uv -- --ignored --nocapture --test-threads=1
+
+  e2e-systems:
+    name: Live Crucible — Rust, Go & C#/.NET
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build `garde` and run Compiled Systems Live Crucible
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p gf-cli --bin garde
+          cargo test -p gf-engine --test e2e_real_builds e2e_compiled_systems -- --ignored --nocapture --test-threads=1
+
+  e2e-flutter:
+    name: Live Crucible — Dart 3 & Flutter 3 (M3 + gen-l10n)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build `garde` and run Dart & Flutter Live Crucible
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p gf-cli --bin garde
+          cargo test -p gf-engine --test e2e_real_builds e2e_dart_flutter -- --ignored --nocapture --test-threads=1
+
+  e2e-infra:
+    name: Live Crucible — Docker Compose, Shell, Quarto & Jupyter
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v5
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: "1.6.43"
+      - name: Build `garde` and run Infra & Academic Live Crucible
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p gf-cli --bin garde
+          cargo test -p gf-engine --test e2e_real_builds e2e_archetypes_infra_academic -- --ignored --nocapture --test-threads=1

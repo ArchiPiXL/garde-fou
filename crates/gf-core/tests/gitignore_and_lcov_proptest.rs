@@ -22,8 +22,14 @@ fn runner() -> TestRunner {
 fn merge_managed_block_is_idempotent_and_preserves_custom_lines() -> Result<(), String> {
     let mut ctx = ProjectContext::default();
     ctx.languages.insert(LanguageId::Rust);
+    ctx.languages.insert(LanguageId::Astro);
+    ctx.languages.insert(LanguageId::Php);
+    ctx.languages.insert(LanguageId::Dart);
     ctx.frameworks.insert(FrameworkId::Astro);
+    ctx.frameworks.insert(FrameworkId::CloudflareWorkers);
     let block_v1 = compose_gitignore(&ctx);
+    assert!(block_v1.contains("node_modules/") && block_v1.contains("worker-configuration.d.ts"));
+    assert!(block_v1.contains("vendor/") && block_v1.contains(".dart_tool/"));
 
     ctx.languages.insert(LanguageId::Python);
     let block_v2 = compose_gitignore(&ctx);

@@ -22,7 +22,7 @@ const WEB_PKG: &str = "{\n  \"name\": \"@app/web\",\n  \"version\": \"0.1.0\",\n
 
 const WEB_APP_TSX: &str = "import type { HealthResponse } from \"../../../packages/contracts/src/index\";\n\nexport function App({ health }: { health: HealthResponse }) {\n  return (\n    <main>\n      <h1>{health.service}</h1>\n      <p>{health.status}</p>\n    </main>\n  );\n}\n";
 
-const TSCONFIG_MERN: &str = "{\n  \"compilerOptions\": {\n    \"target\": \"ES2023\",\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"Bundler\",\n    \"strict\": true,\n    \"noUncheckedIndexedAccess\": true,\n    \"exactOptionalPropertyTypes\": true,\n    \"noImplicitOverride\": true,\n    \"isolatedModules\": true,\n    \"noEmit\": true,\n    \"jsx\": \"preserve\"\n  },\n  \"include\": [\"apps\", \"packages\"]\n}\n";
+const TSCONFIG_MERN: &str = "{\n  \"compilerOptions\": {\n    \"target\": \"ES2023\",\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"Bundler\",\n    \"strict\": true,\n    \"noUncheckedIndexedAccess\": true,\n    \"exactOptionalPropertyTypes\": true,\n    \"noImplicitOverride\": true,\n    \"isolatedModules\": true,\n    \"skipLibCheck\": true,\n    \"noEmit\": true,\n    \"jsx\": \"preserve\"\n  },\n  \"include\": [\"apps\", \"packages\"]\n}\n";
 
 /// Returns `true` when `ctx` requests a fullstack MERN workspace (`React` + `Express`/`Mongoose`).
 #[must_use]
@@ -35,7 +35,7 @@ pub fn is_mern_context(ctx: &ProjectContext) -> bool {
 /// Appends a clean, zero-violation MERN `pnpm-workspace.yaml` monorepo scaffold.
 pub fn push_mern_templates(project_kebab: &str, files: &mut Vec<(String, String)>) {
     let root_pkg = format!(
-        "{{\n  \"name\": \"{project_kebab}\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"packageManager\": \"pnpm@10.6.5\",\n  \"dependencies\": {{\n    \"express\": \"^5.0.1\",\n    \"mongoose\": \"^8.10.0\",\n    \"react\": \"^19.0.0\"\n  }},\n  \"devDependencies\": {{\n    \"@types/node\": \"^22.0.0\",\n    \"typescript\": \"^5.7.0\",\n    \"vitest\": \"^3.0.0\"\n  }}\n}}\n"
+        "{{\n  \"name\": \"{project_kebab}\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"packageManager\": \"pnpm@10.6.5\",\n  \"dependencies\": {{\n    \"express\": \"^5.0.1\",\n    \"mongoose\": \"^8.10.0\",\n    \"react\": \"^19.0.0\"\n  }},\n  \"devDependencies\": {{\n    \"@types/node\": \"^22.0.0\",\n    \"@types/react\": \"^19.0.0\",\n    \"typescript\": \"^5.7.0\",\n    \"vitest\": \"^4.0.0\"\n  }}\n}}\n"
     );
     files.extend([
         (

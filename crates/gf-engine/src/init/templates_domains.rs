@@ -182,9 +182,13 @@ fn infer_feature_languages(ctx: &mut ProjectContext) {
 
 #[rustfmt::skip]
 fn has_software_lang(ctx: &ProjectContext) -> bool {
-    [LanguageId::Rust, LanguageId::TypeScript, LanguageId::Python, LanguageId::Astro, LanguageId::PlSql]
-        .iter()
-        .any(|l| ctx.languages.contains(l))
+    [
+        LanguageId::Rust, LanguageId::TypeScript, LanguageId::Python, LanguageId::Astro,
+        LanguageId::Go, LanguageId::Kotlin, LanguageId::CSharp, LanguageId::Php,
+        LanguageId::Dart, LanguageId::PlSql,
+    ]
+    .iter()
+    .any(|l| ctx.languages.contains(l))
 }
 
 #[rustfmt::skip]

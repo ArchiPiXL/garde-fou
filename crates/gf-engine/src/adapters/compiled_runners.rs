@@ -195,6 +195,18 @@ fn run_detekt(ctx: &AdapterCtx<'_>, out: &mut Vec<Diagnostic>) -> Result<(), Eng
     Ok(())
 }
 
+fn has_dotnet_assets(root: &std::path::Path) -> bool {
+    if root.join("obj/project.assets.json").is_file() {
+        return true;
+    }
+    std::fs::read_dir(root)
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|entry| entry.path().join("obj/project.assets.json").is_file())
+}
+
 /// Runs active Go, Kotlin, and C# Tier 3 runners with 0 ms `--staged` short-circuiting.
 pub fn run_compiled_language_adapters(
     ctx: &AdapterCtx<'_>,
@@ -215,6 +227,7 @@ pub fn run_compiled_language_adapters(
     }
     if ctx.context.languages.contains(&LanguageId::CSharp)
         && has_staged_matching(ctx.staged_filter, is_csharp_trigger)
+        && has_dotnet_assets(ctx.root)
     {
         run_parsed_tool(ctx, tools.csharp.dotnet_build, DOTNET_SPEC, &mut out)?;
     }

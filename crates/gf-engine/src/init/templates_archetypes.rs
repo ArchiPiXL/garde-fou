@@ -124,6 +124,7 @@ const QUARTO_CONFIG_YML: &str = "\
 ---
 project:
   title: \"academic-notes\"
+  output-dir: _site
   render:
     - index.qmd
 
@@ -142,12 +143,9 @@ format: html
 
 See @sec-intro for an overview.
 
-```{python}
-#| label: fig-demo
+```python
 def compute(value: int) -> int:
     return value + 1
-
-print(compute(1))
 ```
 ";
 

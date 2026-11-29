@@ -19,41 +19,40 @@ fn py_dependencies(ctx: &ProjectContext) -> String {
     format!("[{}]", deps.join(", "))
 }
 
-fn pyproject_toml(project_kebab: &str, ctx: &ProjectContext) -> String {
+fn django_mypy_section(pkg_snake: &str, is_dj: bool) -> String {
+    if is_dj {
+        format!(
+            "plugins = [\"mypy_django_plugin.main\"]\n\n\
+             [tool.django-stubs]\n\
+             django_settings_module = \"{pkg_snake}.settings\"\n"
+        )
+    } else {
+        String::new()
+    }
+}
+
+fn pyproject_toml(project_kebab: &str, pkg_snake: &str, ctx: &ProjectContext) -> String {
     let deps = py_dependencies(ctx);
     let is_dj = ctx.frameworks.contains(&FrameworkId::Django);
-    let ruff_extra = if is_dj { ", \"DJ\"" } else { "" };
-    let mypy_plugins = if is_dj {
-        "plugins = [\"mypy_django_plugin.main\"]\n"
+    let dev_deps = if is_dj {
+        "[\"django-stubs>=5.1.0\", \"mypy>=1.14.0\", \"pytest>=8.3.0\", \"ruff>=0.9.0\"]"
     } else {
-        ""
+        "[\"mypy>=1.14.0\", \"pytest>=8.3.0\", \"ruff>=0.9.0\"]"
     };
+    let ruff_extra = if is_dj { ", \"DJ\"" } else { "" };
+    let mypy_plugins = django_mypy_section(pkg_snake, is_dj);
     format!(
-        "[project]\n\
-         name = \"{project_kebab}\"\n\
-         version = \"0.1.0\"\n\
-         requires-python = \">=3.12\"\n\
-         dependencies = {deps}\n\
-         \n\
-         [build-system]\n\
-         requires = [\"hatchling\"]\n\
-         build-backend = \"hatchling.build\"\n\
-         \n\
-         [tool.ruff]\n\
-         line-length = 100\n\
-         target-version = \"py312\"\n\
-         \n\
-         [tool.ruff.lint]\n\
-         select = [\"E\", \"F\", \"I\", \"B\", \"UP\", \"SIM\", \"ANN\", \"S\", \"T20\"{ruff_extra}]\n\
-         \n\
-         [tool.mypy]\n\
-         python_version = \"3.12\"\n\
-         mypy_path = \"src\"\n\
-         strict = true\n\
+        "[project]\nname = \"{project_kebab}\"\nversion = \"0.1.0\"\n\
+         requires-python = \">=3.12\"\ndependencies = {deps}\n\n\
+         [dependency-groups]\ndev = {dev_deps}\n\n\
+         [build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n\
+         [tool.hatch.build.targets.wheel]\npackages = [\"src/{pkg_snake}\"]\n\n\
+         [tool.ruff]\nline-length = 100\ntarget-version = \"py312\"\n\n\
+         [tool.ruff.lint]\nselect = [\"E\", \"F\", \"I\", \"B\", \"UP\", \"SIM\", \"ANN\", \"S\", \"T20\"{ruff_extra}]\n\n\
+         [tool.ruff.lint.per-file-ignores]\n\"tests/**\" = [\"S101\"]\n\n\
+         [tool.mypy]\npython_version = \"3.12\"\nmypy_path = \"src\"\nstrict = true\n\
          {mypy_plugins}\n\
-         [tool.pytest.ini_options]\n\
-         testpaths = [\"tests\"]\n\
-         pythonpath = [\"src\"]\n\
+         [tool.pytest.ini_options]\ntestpaths = [\"tests\"]\npythonpath = [\"src\"]\n\
          addopts = [\"--strict-markers\", \"--strict-config\"]\n"
     )
 }
@@ -115,6 +114,50 @@ fn base_python_package_files(project_kebab: &str, pkg_snake: &str) -> [(String, 
     ]
 }
 
+fn django_project_files(project_kebab: &str, pkg_snake: &str) -> [(String, String); 4] {
+    let manage_py = format!(
+        "\"\"\"Django CLI entrypoint for `{project_kebab}`.\"\"\"\n\n\
+         import os\n\
+         import sys\n\n\
+         from django.core.management import execute_from_command_line\n\n\n\
+         def main() -> None:\n\
+         \x20   os.environ.setdefault(\n\
+         \x20       \"DJANGO_SETTINGS_MODULE\",\n\
+         \x20       \"{pkg_snake}.settings\",\n\
+         \x20   )\n\
+         \x20   execute_from_command_line(sys.argv)\n\n\n\
+         if __name__ == \"__main__\":\n\
+         \x20   main()\n"
+    );
+    let settings_py = format!(
+        "\"\"\"Django settings for `{project_kebab}`.\"\"\"\n\n\
+         import os\n\n\
+         SECRET_KEY: str = os.environ.get(\"DJANGO_SECRET_KEY\") or \"dev-only-change-in-production\"\n\
+         DEBUG: bool = False\n\
+         ALLOWED_HOSTS: list[str] = [\"localhost\", \"127.0.0.1\"]\n\
+         INSTALLED_APPS: list[str] = [\"django.contrib.contenttypes\", \"django.contrib.auth\"]\n\
+         ROOT_URLCONF: str = \"{pkg_snake}.urls\"\n\
+         DEFAULT_AUTO_FIELD: str = \"django.db.models.BigAutoField\"\n\
+         DATABASES: dict[str, dict[str, str]] = {{\n\
+         \x20   \"default\": {{\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \":memory:\"}}\n\
+         }}\n"
+    );
+    let urls_py = String::from(
+        "\"\"\"URL routing table.\"\"\"\n\n\
+         from django.urls import URLPattern\n\n\
+         urlpatterns: list[URLPattern] = []\n",
+    );
+    [
+        (String::from("manage.py"), manage_py),
+        (format!("src/{pkg_snake}/settings.py"), settings_py),
+        (format!("src/{pkg_snake}/urls.py"), urls_py),
+        (
+            format!("src/{pkg_snake}/views.py"),
+            django_views_py(project_kebab, pkg_snake),
+        ),
+    ]
+}
+
 /// Generates non-destructive Python starter files `(relative_path, contents)`.
 pub fn python_files(
     project_kebab: &str,
@@ -123,7 +166,7 @@ pub fn python_files(
 ) -> Vec<(String, String)> {
     let mut files = vec![(
         String::from("pyproject.toml"),
-        pyproject_toml(project_kebab, ctx),
+        pyproject_toml(project_kebab, pkg_snake, ctx),
     )];
     files.extend(base_python_package_files(project_kebab, pkg_snake));
 
@@ -134,17 +177,14 @@ pub fn python_files(
         ));
     }
     if ctx.frameworks.contains(&FrameworkId::Django) {
-        files.push((
-            format!("src/{pkg_snake}/views.py"),
-            django_views_py(project_kebab, pkg_snake),
-        ));
+        files.extend(django_project_files(project_kebab, pkg_snake));
     }
     if ctx.frameworks.contains(&FrameworkId::NiceGui) {
         files.push((
             String::from("src/main.py"),
             format!(
                 "\"\"\"NiceGUI entrypoint for `{project_kebab}`.\"\"\"\n\n\
-                 import os\n\
+                 import os\n\n\
                  from {pkg_snake}.core import build_health_status\n\n\n\
                  def render_status() -> dict[str, str]:\n\
                  \x20   secret = os.environ.get(\"NICEGUI_STORAGE_SECRET\", \"\")\n\

@@ -61,6 +61,62 @@ tasks:
     cmds:
       - cargo nextest run --workspace
 
+  test:e2e:
+    desc: Run Live Crucible real-toolchain E2E suite (skips missing local binaries)
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds -- --ignored --nocapture --test-threads=1
+
+  test:e2e:strict:
+    desc: Run Live Crucible real-toolchain E2E suite requiring all toolchains
+    env:
+      GARDE_E2E_REQUIRE_ALL: "1"
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds -- --ignored --nocapture --test-threads=1
+
+  test:e2e:web:
+    desc: Run Live Crucible E2E for Web & Edge (React Router, Astro, Panda, Wrangler, Drizzle, MERN)
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds e2e_web_edge -- --ignored --nocapture --test-threads=1
+
+  test:e2e:php:
+    desc: Run Live Crucible E2E for PHP & Symfony (Composer, PHPUnit, PHPStan)
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds e2e_php_symfony -- --ignored --nocapture --test-threads=1
+
+  test:e2e:jvm:
+    desc: Run Live Crucible E2E for Kotlin, Gradle .kts & Minecraft Kilt
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds e2e_jvm_kotlin_gradle -- --ignored --nocapture --test-threads=1
+
+  test:e2e:python:
+    desc: Run Live Crucible E2E for Python, uv, Django, NiceGUI & AI CPU stack
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds e2e_python_uv -- --ignored --nocapture --test-threads=1
+
+  test:e2e:systems:
+    desc: Run Live Crucible E2E for Rust, Go & C#/.NET
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds e2e_compiled_systems -- --ignored --nocapture --test-threads=1
+
+  test:e2e:flutter:
+    desc: Run Live Crucible E2E for Dart 3 & Flutter 3 (M3 + gen-l10n)
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds e2e_dart_flutter -- --ignored --nocapture --test-threads=1
+
+  test:e2e:infra:
+    desc: Run Live Crucible E2E for Docker Compose, Shell, Quarto & Jupyter
+    cmds:
+      - cargo build -p gf-cli --bin garde
+      - cargo test -p gf-engine --test e2e_real_builds e2e_archetypes_infra_academic -- --ignored --nocapture --test-threads=1
+
   cov:
     desc: Verify workspace line coverage >= 85% via llvm-cov and nextest
     cmds:
